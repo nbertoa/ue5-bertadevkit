@@ -15,7 +15,9 @@ theme:
 
 nav:
   - Home: index.md
-  - BertaDevKit: bertadevkit/index.md
+  - BertaDevKit:
+      - Overview: bertadevkit/index.md
+      - Actor Tag vocabulary: bertadevkit/actor-tags.md
   - BertaDualSense: bertadualsense/index.md
   - BertaSystemInfo: bertasysteminfo/index.md
   - BertaProcessBridge:

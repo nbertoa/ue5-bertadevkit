@@ -8,6 +8,8 @@ The ordinary namespace is `Berta.*`. Cosmetic cue identifiers use `GameplayCue.B
 
 ## Start using the catalog
 
+For static actor classifications and spatial reference markers stored as native Actor Tags (`FName`), see the base plugin's separate [Actor Tag vocabulary](../../bertadevkit/actor-tags.md). It works with BertaGASCompanionExt disabled and does not change this catalog's names or semantics. Gameplay Tag hierarchy matching does not apply to `Actor Has Tag` comparisons.
+
 1. Install the existing BertaDevKit and BertaGASCompanionExt plugins in your UE 5.8 project, preserving their directory structure including `Config/Tags`. Install a licensed local GAS Companion copy, either as a discoverable engine plugin or project plugin. Commercial source is not distributed here.
 2. Enable GAS Companion and BertaGASCompanionExt in **Edit → Plugins**. The extension descriptor also declares its BertaDevKit and other existing native prerequisites. Resolve missing dependencies before continuing.
 3. Restart Unreal Editor. In **Edit → Project Settings → Project → Gameplay Tags**, keep **Import Tags From Config** enabled. This is the native default in the inspected UE 5.8.2 installation; do not change a project's deliberate policy silently. See the [registration details](architecture.md#import-policy).

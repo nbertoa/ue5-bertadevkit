@@ -4,6 +4,8 @@ BertaDevKit is a general-purpose Unreal Engine 5.8 toolbox. Its Runtime module p
 
 ## Runtime utilities
 
+The [Actor Tag vocabulary](actor-tags.md) provides selectable native Gameplay Tag names for manual use in `AActor::Tags` (`FName`), including focus eligibility and spatial reference markers. It registers names without assigning tags or implementing gameplay behavior, and does not require BertaGASCompanionExt.
+
 `UBertaWorldUtils::SetDelayedAction` returns `Success` and a new timer handle. Failure leaves `OutHandle` invalid. Reusing an output variable does not cancel a previously scheduled timer; retain its handle separately to cancel it with `CancelDelayedAction`.
 
 | System | Purpose |

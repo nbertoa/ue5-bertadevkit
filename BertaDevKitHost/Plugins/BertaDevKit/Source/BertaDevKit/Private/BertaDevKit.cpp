@@ -1,13 +1,19 @@
 #include "BertaDevKit.h"
 
 #include "Debug/BertaScreenStats.h"
+#include "GameplayTagsManager.h"
+#include "Interfaces/IPluginManager.h"
+#include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
 
 void FBertaDevKitModule::StartupModule()
 {
-	// Nothing to initialize yet.
-	// Future use: register custom asset types, console commands,
-	// or global state needed by the plugin's subsystems.
+	const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("BertaDevKit"));
+	checkf(Plugin.IsValid(), TEXT("The loaded BertaDevKit module must have a discoverable plugin descriptor."));
+
+	// Ordinary code plugins do not automatically import their Config/Tags directory.
+	// Default startup precedes PostEngineInit, when the tag manager finalizes native tags.
+	UGameplayTagsManager::Get().AddTagIniSearchPath(FPaths::Combine(Plugin->GetBaseDir(), TEXT("Config/Tags")));
 }
 
 void FBertaDevKitModule::ShutdownModule()

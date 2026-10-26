@@ -28,7 +28,8 @@ public class BertaDevKit : ModuleRules
 		// implementation details that shouldn't leak into the public API.
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
-			"AudioMixer" // UMediaSoundComponent implementation uses USynthComponent.
+			"AudioMixer", // UMediaSoundComponent implementation uses USynthComponent.
+			"Projects" // IPluginManager resolves the Actor Tag catalog directory.
 		});
 	}
 }

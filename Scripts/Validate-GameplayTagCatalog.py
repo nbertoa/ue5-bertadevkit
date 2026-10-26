@@ -4,7 +4,8 @@
 INI rows are the registration source of truth. APPROVED stores name-set contract
 fingerprints, not a second inventory. Hash sorted UTF-8 names joined by LF with a
 trailing LF. Change these only for an explicitly reviewed catalog revision; see
-docs/bertagascompanionext/gameplay-tags/extension-guide.md.
+docs/bertagascompanionext/gameplay-tags/extension-guide.md and
+docs/bertadevkit/actor-tags.md. The ActorTag contract is independently approved.
 """
 
 from collections import Counter, defaultdict
@@ -41,6 +42,16 @@ APPROVED = {
     "UI": (13, "cc1dff20ae1ef976f0eb81a2a3bd2b7c0ea1790807ca2c13e68fffbcdf4893ce"),
     "GameplayCue": (20, "35f9550dc3512835aa142e17dfeeba1a0af51f94c184c3744519cfd36c7e73fc"),
 }
+ACTOR_TAG_TOTAL = 40
+ACTOR_TAG_SHA256 = "c5fe8e14d33dbab83a7a43448ec73c71245c1533d8ab5b1c23fa406716589baf"
+ACTOR_TAG_FAMILIES = {
+    "AI": 5, "Animation": 1, "Camera": 4, "Cinematic": 1, "Combat": 3,
+    "Debug": 2, "Gameplay": 1, "Interaction": 5, "Inventory": 2,
+    "Navigation": 3, "Quest": 1, "Spawn": 3, "Targeting": 4,
+    "UI": 2, "VFX": 1, "World": 2,
+}
+ACTOR_TAG_NAME = re.compile(r"Berta\.ActorTag\.[A-Z][A-Za-z0-9]*\.[A-Z][A-Za-z0-9]*")
+ACTOR_TAG_FIELDS = ("Meaning", "Suggested usage", "Limitations")
 SECTION = "[/Script/GameplayTags.GameplayTagsList]"
 # This catalog's tested additional-source path uses entries without a '+' prefix.
 ROW = re.compile(r'GameplayTagList=\(Tag="([^"\\]+)",DevComment="([^"\\]*)"\)')
@@ -59,17 +70,13 @@ def page_for(family):
     return ("gameplay-cue" if family == "GameplayCue" else family.lower()) + ".md"
 
 
-def validate(root):
-    """Return deterministic findings, counts, and dedicated-entry count."""
+def read_sources(root, sources):
+    """Parse both catalogs with the same source syntax and quality checks."""
     errors = []
-    source_dir = root / "BertaDevKitHost/Plugins/BertaGASCompanionExt/Config/Tags"
-    docs_dir = root / "docs/bertagascompanionext/gameplay-tags"
-    sources = sorted(source_dir.rglob("*.ini"))
     if not sources:
         errors.append("No catalog INI sources found")
     names = []
     comments = []
-    families = defaultdict(list)
     source_basenames = Counter(p.name.casefold() for p in sources)
     for basename, count in sorted(source_basenames.items()):
         if count != 1:
@@ -95,8 +102,6 @@ def validate(root):
             comments.append(comment.strip())
             if not NAME.fullmatch(name) or name.startswith("Berta.GameplayCue."):
                 errors.append(f"{context}: invalid canonical namespace/name: {name}")
-            else:
-                families[family_of(name)].append(name)
             # Structural quality checks; semantic usefulness still requires review.
             if len(comment.strip()) < 35 or len(comment.split()) < 5:
                 errors.append(f"{context}: DevComment needs a substantive description: {name}")
@@ -106,10 +111,85 @@ def validate(root):
             errors.append(f"{path.name}: expected exactly one GameplayTagsList section")
         if source_names != sorted(source_names):
             errors.append(f"{path.name}: entries must be sorted by canonical name")
-    for name, count in sorted(Counter(n.casefold() for n in names).items()):
+    return errors, names, comments
+
+
+def validate_actor_tags(root, sources, names, registered):
+    """Check the separate approved ActorTag contract and its reference page."""
+    errors = []
+    expected_source = root / "BertaDevKitHost/Plugins/BertaDevKit/Config/Tags/BertaActorTags.ini"
+    if sources != [expected_source]:
+        errors.append("ActorTag: expected only Config/Tags/BertaActorTags.ini in BertaDevKit")
+    if len(names) != ACTOR_TAG_TOTAL:
+        errors.append(f"ActorTag: expected {ACTOR_TAG_TOTAL} explicit entries, found {len(names)}")
+    families = Counter()
+    for name in names:
+        if not ACTOR_TAG_NAME.fullmatch(name):
+            errors.append(f"ActorTag: invalid canonical namespace/name: {name}")
+        else:
+            families[name.split(".")[2]] += 1
+    if dict(families) != ACTOR_TAG_FAMILIES:
+        errors.append(f"ActorTag: expected approved subfamily counts: {ACTOR_TAG_FAMILIES}; found {dict(families)}")
+    digest = hashlib.sha256(("\n".join(sorted(names)) + "\n").encode("utf-8")).hexdigest()
+    if digest != ACTOR_TAG_SHA256:
+        errors.append("ActorTag: approved name fingerprint mismatch; missing, unapproved, or renamed entries")
+
+    path = root / "docs/bertadevkit/actor-tags.md"
+    text = path.read_text(encoding="utf-8")
+    headings = list(HEADING.finditer(text))
+    documented = []
+    for i, heading in enumerate(headings):
+        name = heading.group(1)
+        documented.append(name)
+        if name not in names or not ACTOR_TAG_NAME.fullmatch(name):
+            errors.append(f"actor-tags.md: orphaned/invalid dedicated entry: {name}")
+            continue
+        end = headings[i + 1].start() if i + 1 < len(headings) else len(text)
+        body = text[heading.end():end]
+        for field in ACTOR_TAG_FIELDS:
+            field_text = re.search(r"\*\*" + re.escape(field) + r":\*\* ([^\n]+)", body)
+            if field_text is None or len(field_text.group(1).split()) < 5:
+                errors.append(f"actor-tags.md: {name}: missing/substantive field required: {field}")
+    for name, count in sorted(Counter(documented).items()):
+        if count != 1:
+            errors.append(f"actor-tags.md: duplicate dedicated documentation entry: {name}")
+    for name in sorted(set(names) - set(documented)):
+        errors.append(f"actor-tags.md: missing dedicated documentation entry: {name}")
+
+    dictionary = set(registered)
+    for name in registered:
+        parts = name.split(".")
+        dictionary.update(".".join(parts[:i]) for i in range(1, len(parts)))
+    for name in sorted(set(REFERENCE.findall(text))):
+        if name not in dictionary:
+            errors.append(f"actor-tags.md: unregistered canonical reference: {name}")
+    return errors
+
+
+def validate(root):
+    """Return deterministic findings, legacy counts, and legacy entry count."""
+    source_dir = root / "BertaDevKitHost/Plugins/BertaGASCompanionExt/Config/Tags"
+    actor_source_dir = root / "BertaDevKitHost/Plugins/BertaDevKit/Config/Tags"
+    docs_dir = root / "docs/bertagascompanionext/gameplay-tags"
+    sources = sorted(source_dir.rglob("*.ini"))
+    actor_sources = sorted(actor_source_dir.rglob("*.ini"))
+    errors, names, comments = read_sources(root, sources)
+    actor_errors, actor_names, actor_comments = read_sources(root, actor_sources)
+    errors.extend(actor_errors)
+    all_names = names + actor_names
+    all_comments = comments + actor_comments
+    # Source basenames and FName comparisons are case insensitive across providers.
+    for basename, count in sorted(Counter(p.name.casefold() for p in sources + actor_sources).items()):
+        if count != 1:
+            errors.append(f"Duplicate source basename across catalogs: {basename}")
+    families = defaultdict(list)
+    for name in names:
+        if NAME.fullmatch(name) and not name.startswith("Berta.GameplayCue."):
+            families[family_of(name)].append(name)
+    for name, count in sorted(Counter(n.casefold() for n in all_names).items()):
         if count != 1:
             errors.append(f"Duplicate explicit declaration (case insensitive): {name}")
-    for comment, count in sorted(Counter(comments).items()):
+    for comment, count in sorted(Counter(all_comments).items()):
         if count != 1:
             errors.append(f"Repeated DevComment ({count} entries): {comment}")
     if len(names) != EXPECTED_TOTAL:
@@ -125,6 +205,7 @@ def validate(root):
             errors.append(f"{family}: approved name fingerprint mismatch; missing, unapproved, or renamed entries")
 
     registered = set(names)
+    errors.extend(validate_actor_tags(root, actor_sources, actor_names, set(all_names)))
     documented = []
     catalog_dir = docs_dir / "catalog"
     reference_pages = sorted(catalog_dir.glob("*.md"))
@@ -185,6 +266,8 @@ def main():
             print(f"FAIL: {error}", file=sys.stderr)
         return 1
     print(f"PASS: {sum(counts.values())} approved explicit tags, {len(counts)} families, {documented} dedicated documentation entries")
+    print(f"PASS: ActorTag: {ACTOR_TAG_TOTAL} approved explicit tags, {len(ACTOR_TAG_FAMILIES)} subfamilies, 40 dedicated documentation entries")
+    print(f"ActorTag SHA-256: {ACTOR_TAG_SHA256}")
     print("PASS: INI structure, namespaces, unique names/comments, ordering, fingerprints, and documentation references")
     print("Counts: " + ", ".join(f"{family}={count}" for family, count in counts.items()))
     print("Static evidence only; Unreal registration and runtime behavior require separate verification.")
