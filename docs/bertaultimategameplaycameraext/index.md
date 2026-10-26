@@ -234,3 +234,15 @@ Informe de inspección local aportado por el usuario/Codex: en **UGC 1.92 + UE 5
 This is an optional commercial integration. The default seven-plugin host build and documentation workflow do not compile or exercise it. Compile it separately with the licensed UGC dependency installed and the extension explicitly enabled. Editor, Blueprint, console, and camera-transition behavior require a separately authorized Unreal session; see [Development](../development/index.md).
 
 The [copied-plugin README](https://github.com/nbertoa/ue5-bertadevkit/blob/main/BertaDevKitHost/Plugins/BertaUltimateGameplayCameraExt/README.md) remains available with the plugin.
+
+
+## UGC manual oficial en el proyecto R&D — revisión 2026-10-26
+
+Se consultó un PDF de **65 páginas** de secciones oficiales Aurora Devs, aportado a las fuentes privadas del proyecto ChatGPT R&D ENGINEER. **No distribuir** este PDF desde BertaDevKit. La [matriz original en R&D Engineer](https://github.com/nbertoa/rnd-prototyping-engineer/blob/main/research/plugins/ultimate-gameplay-camera-feature-matrix.md) registra índice por páginas, funciones y estado de pruebas. El documento contiene Focus, Camera Modifiers, Animation Camera, Yaw/Pitch Follow, constraints, Arm/FOV, offsets, dithering y FAQ; **no** incluye el tutorial de System Setup ni el capítulo técnico de Dynamic Spring Arm. La implementación C++ de BertaDevKit **no ha cambiado** por esta lectura.
+
+**Funciones Blueprint existentes del proveedor que se deben reutilizar:** en la imagen del manual (Focus, p. 20), `BP_UGCCameraManager` tiene **`Toggle Camera Focus`** (entrada Enabled), `Set Camera Focus Settings` y `Set Camera Focus Targeting Method` (Focus Method Class → Targeting Method Ref). Para objetivo dinámico, el fabricante indica derivar Blueprint de `UGC_IFocusTargetMethod`, sobrescribir `GetTargetLocation`, **llamar a Parent: Get Target Location** y devolver ubicación y opcionalmente el actor (para LOS). El manual **no** identifica un setter C++ tipado de objetivo actor ni define cómo un juego almacena/se comunica con la estrategia; validar en el Sandbox, no presentar como desarrollado.
+
+**Corrección de nomenclatura de debug:** FAQ p. 57 muestra el nodo **`Toggle All UGCModifiers Debug`** del vendor Camera Manager, boolean Enabled. Es el mecanismo oficial de depuración global; la herramienta `Berta.UGC.Dump` sigue siendo un resumen propio y no sustituye esa salida detallada.
+
+**Importante:** la prueba de Focus en packaged reportada el 24-10 fue un smoke test, no implica que ya se haya verificado el cambio de objetivo, su cancelación/restauración, transición de presets, controles Look o colisión predictiva en package.
+
