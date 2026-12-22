@@ -126,14 +126,18 @@ try {
     Write-Host 'Build: PASSED'
 
     $stage = 'Automation'
-    # BertaGASCompanionExt also uses BertaDevKit.*. Select only this plugin's current branches.
-    # Keep this list in sync when adding a new top-level test branch to BertaDevKit.
-    $testBranches = @(
-        'Actor', 'AI', 'AssetCleaner', 'AssetInsights', 'AssetNaming', 'BlueprintAudit',
-        'Collision', 'Component', 'Controller', 'DelegateInspector', 'Editor',
-        'Localization', 'Math', 'ObjectGraph', 'TickGraph', 'World'
+    # Optional integrations also use BertaDevKit.*. Select only BertaDevKit's own branches,
+    # plus the other six base plugins. Keep this list in sync when adding a test branch or plugin.
+    $testPrefixes = @(
+        'BertaDevKit.Actor', 'BertaDevKit.AI', 'BertaDevKit.AssetCleaner', 'BertaDevKit.AssetInsights',
+        'BertaDevKit.AssetNaming', 'BertaDevKit.Audio', 'BertaDevKit.BlueprintAudit', 'BertaDevKit.Collision',
+        'BertaDevKit.Component', 'BertaDevKit.Controller', 'BertaDevKit.DelegateInspector', 'BertaDevKit.Editor',
+        'BertaDevKit.Localization', 'BertaDevKit.Math', 'BertaDevKit.ObjectGraph', 'BertaDevKit.TickGraph',
+        'BertaDevKit.UI', 'BertaDevKit.World',
+        'BertaDesktopCapture', 'BertaDualSense', 'BertaProcessBridge', 'BertaSerial', 'BertaSystemInfo',
+        'BertaWindowTools'
     )
-    $testFilter = ($testBranches | ForEach-Object { "StartsWith:BertaDevKit.$_" }) -join '+'
+    $testFilter = ($testPrefixes | ForEach-Object { "StartsWith:$_" }) -join '+'
     $editorArguments = @(
         $projectPath,
         "-ExecCmds=Automation RunTests $testFilter",
@@ -164,6 +168,16 @@ try {
     if ($automationExitCode -ne 0 -or $executed -eq 0 -or
         $failed -gt 0 -or $notRun -gt 0 -or $inProcess -gt 0) {
         throw "Automation validation failed (process exit code: $automationExitCode; executed: $executed)."
+    }
+
+    # A renamed branch or a disabled plugin would otherwise drop out of the run unnoticed.
+    $testPaths = @($report.tests | ForEach-Object { $_.fullTestPath })
+    $emptyPrefixes = @($testPrefixes | Where-Object {
+        $prefix = "$_."
+        @($testPaths | Where-Object { $_.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) }).Count -eq 0
+    })
+    if ($emptyPrefixes.Count -gt 0) {
+        throw "No tests ran for: $($emptyPrefixes -join ', ')."
     }
 
     Write-Host 'BertaDevKit validation PASSED'
