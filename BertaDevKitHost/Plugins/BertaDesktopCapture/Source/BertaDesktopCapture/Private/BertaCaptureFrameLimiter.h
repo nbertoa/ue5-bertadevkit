@@ -14,7 +14,11 @@ public:
 	{
 	}
 
-	bool ShouldAccept(const double Now) const { return !NextFrameTime.IsSet() || Now >= NextFrameTime.GetValue(); }
+	bool ShouldAccept(const double Now) const
+	{
+		// Frames of a source that runs at the limit arrive slightly before or after the schedule. The schedule keeps the average.
+		return !NextFrameTime.IsSet() || Now >= NextFrameTime.GetValue() - Interval * 0.25;
+	}
 
 	void MarkAccepted(const double Now)
 	{
