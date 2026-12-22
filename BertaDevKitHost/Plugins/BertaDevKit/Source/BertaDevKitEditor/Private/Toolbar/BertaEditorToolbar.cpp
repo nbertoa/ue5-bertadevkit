@@ -54,9 +54,7 @@ void FBertaEditorToolbar::Register()
 {
 	if (!UToolMenus::IsToolMenuUIEnabled())
 	{
-		UE_LOG(LogBertaDevKitEditor,
-		       Warning,
-		       TEXT("[FBertaEditorToolbar::Register] UToolMenus is not available yet."));
+		// Registration runs after engine startup, so this is a process without menus, such as a cook.
 		return;
 	}
 
