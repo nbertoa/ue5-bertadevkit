@@ -35,7 +35,7 @@ From the repository root, use Windows PowerShell 5.1 or later with no external m
 
 If Windows PowerShell blocks script execution under your local policy, use a process-only override: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Scripts\Validate-BertaDevKit.ps1`.
 
-This builds `BertaDevKitHostEditor Win64 Development` with `-WaitMutex` (incremental, without `-Rebuild`), then launches `UnrealEditor-Cmd.exe` with `-NullRHI` to run the Runtime and Editor Automation Tests belonging to BertaDevKit. It waits for `Automation Test Queue Empty`; it does not issue an early `Quit`. Launching Unreal, including through this runner, requires explicit authorization when working with Codex.
+This builds `BertaDevKitHostEditor Win64 Development` with `-WaitMutex` (incremental, without `-Rebuild`), then launches `UnrealEditor-Cmd.exe` with `-NullRHI` to run the Automation Tests of the seven base plugins. It waits for `Automation Test Queue Empty`; it does not issue an early `Quit`. Launching Unreal, including through this runner, requires explicit authorization when working with Codex.
 
 Engine resolution uses `-EngineRoot` first, then `UE_5_9_ROOT`, then the Windows Epic Launcher installation manifest (`%ProgramData%\Epic\UnrealEngineLauncher\LauncherInstalled.dat`, exact `UE_5.9` entry). The selected engine must contain `Build.bat`, `UnrealEditor-Cmd.exe`, and a `Build.version` reporting major 5, minor 9. An invalid explicit or environment path fails instead of silently selecting another engine. To override discovery:
 
@@ -44,11 +44,11 @@ Engine resolution uses `-EngineRoot` first, then `UE_5_9_ROOT`, then the Windows
 # Alternatively, set $env:UE_5_9_ROOT to your UE 5.9 installation.
 ```
 
-The test filter joins `StartsWith:BertaDevKit.<branch>` for the plugin's current top-level test branches. A bare `StartsWith:BertaDevKit` would also select the optional sibling `BertaGASCompanionExt`, whose tests share that namespace. Update the runner's branch list if BertaDevKit adds a new top-level test branch.
+The test filter joins `StartsWith:BertaDevKit.<branch>` for BertaDevKit's top-level test branches and `StartsWith:<plugin>` for the other six base plugins. A bare `StartsWith:BertaDevKit` would also select optional integrations whose tests share that namespace, such as `BertaGASCompanionExt`. Update the runner's prefix list when adding a test branch or plugin. Validation fails if any listed prefix ran no tests.
 
 Artifacts are written to `BertaDevKitHost/Saved/Validation/BertaDevKit/`: `Build.log` (also streamed to the console), `Automation.log`, and `Automation/index.json` plus exported report files. Each invocation clears only this runner's artifact directory before building, so an earlier report cannot produce a pass. Run one validation at a time; copy artifacts elsewhere before the next run if needed.
 
-Exit code `0` means engine validation, build, and test validation all succeeded. Any setup/build/process failure, missing or invalid report, zero completed tests, failed tests, not-run tests, or tests still in process returns non-zero. Tests that succeed with warnings are counted in the summary and do not fail validation. A failed build never starts Automation Tests. Manual build commands and historical results remain below and in the [2026-09-28 validation record](validation-2026-09-28.md) (UE 5.8).
+Exit code `0` means engine validation, build, and test validation all succeeded. Any setup/build/process failure, missing or invalid report, zero completed tests, a listed prefix without tests, failed tests, not-run tests, or tests still in process returns non-zero. Tests that succeed with warnings are counted in the summary and do not fail validation. A failed build never starts Automation Tests. Manual build commands and historical results remain below and in the [2026-09-28 validation record](validation-2026-09-28.md) (UE 5.8).
 
 ## Build the host
 
