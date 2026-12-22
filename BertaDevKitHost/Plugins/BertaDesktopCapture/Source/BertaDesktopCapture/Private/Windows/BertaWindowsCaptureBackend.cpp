@@ -46,6 +46,13 @@ namespace BertaDesktopCapture::Private
 	using FItemClosedHandler =
 		ABI::Windows::Foundation::__FITypedEventHandler_2_Windows__CGraphics__CCapture__CGraphicsCaptureItem_IInspectable_t;
 
+	// A free-threaded frame pool only accepts agile handlers, because it calls them from its own worker thread.
+	template <typename THandler>
+	using TAgileHandler = Microsoft::WRL::Implements<
+		Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
+		THandler,
+		Microsoft::WRL::FtmBase>;
+
 	constexpr TCHAR WindowIdPrefix[] = TEXT("BertaDesktopCapture.Window.v1:");
 	constexpr int32 CaptureBufferCount = 2;
 
@@ -627,7 +634,7 @@ public:
 		CallbackState->SetResources(Device, Context, Direct3DDevice, FramePool);
 		const TWeakPtr<FCaptureCallbackState, ESPMode::ThreadSafe> WeakState = CallbackState;
 
-		FrameArrivedHandler = Callback<FFrameArrivedHandler>(
+		FrameArrivedHandler = Callback<TAgileHandler<FFrameArrivedHandler>>(
 			[WeakState](ABI::Windows::Graphics::Capture::IDirect3D11CaptureFramePool*, IInspectable*) -> HRESULT
 			{
 				if (TSharedPtr<FCaptureCallbackState, ESPMode::ThreadSafe> State = WeakState.Pin())
@@ -636,7 +643,7 @@ public:
 				}
 				return S_OK;
 			});
-		ItemClosedHandler = Callback<FItemClosedHandler>(
+		ItemClosedHandler = Callback<TAgileHandler<FItemClosedHandler>>(
 			[WeakState](ABI::Windows::Graphics::Capture::IGraphicsCaptureItem*, IInspectable*) -> HRESULT
 			{
 				if (TSharedPtr<FCaptureCallbackState, ESPMode::ThreadSafe> State = WeakState.Pin())
@@ -646,17 +653,19 @@ public:
 				return S_OK;
 			});
 
-		if (!FrameArrivedHandler || !ItemClosedHandler
-			|| FAILED(FramePool->add_FrameArrived(FrameArrivedHandler.Get(), &FrameArrivedToken)))
+		Result = FrameArrivedHandler && ItemClosedHandler
+			? FramePool->add_FrameArrived(FrameArrivedHandler.Get(), &FrameArrivedToken)
+			: E_OUTOFMEMORY;
+		bFrameArrivedRegistered = SUCCEEDED(Result);
+		if (SUCCEEDED(Result))
 		{
-			OutErrorMessage = TEXT("Failed to register Windows Graphics Capture lifecycle callbacks.");
-			Stop();
-			return false;
+			Result = CaptureItem->add_Closed(ItemClosedHandler.Get(), &ItemClosedToken);
 		}
-		bFrameArrivedRegistered = true;
-		if (FAILED(CaptureItem->add_Closed(ItemClosedHandler.Get(), &ItemClosedToken)))
+		if (FAILED(Result))
 		{
-			OutErrorMessage = TEXT("Failed to register Windows Graphics Capture lifecycle callbacks.");
+			OutErrorMessage = FString::Printf(
+				TEXT("Failed to register Windows Graphics Capture lifecycle callbacks (HRESULT 0x%08X)."),
+				static_cast<uint32>(Result));
 			Stop();
 			return false;
 		}
