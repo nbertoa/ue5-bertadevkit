@@ -15,6 +15,10 @@
 #include "Misc/Optional.h"
 #include "Misc/ScopeLock.h"
 
+#if PLATFORM_WINDOWS
+#include "Windows/WindowsHWrapper.h"
+#endif
+
 namespace
 {
 	constexpr int32 MaxPendingOutputBytes = 512 * 1024;
@@ -23,6 +27,7 @@ namespace
 	constexpr int32 MaxOutputEventsPerDrain = 16;
 	constexpr int32 MaxOutputBytesPerDrain = 128 * 1024;
 	constexpr int32 MaxPendingInputBytes = 1024 * 1024;
+	constexpr int32 MaxInputWriteBytes = 4 * 1024;
 
 	enum class EBertaQueuedProcessEventType : uint8
 	{
@@ -214,6 +219,23 @@ struct FBertaChildInputPipe : UE::HAL::FOutputPipe
 		FPlatformProcess::ClosePipe(ReadHandle, nullptr);
 		ReadHandle = {};
 	}
+
+	void CloseParentWriteHandle()
+	{
+		FPlatformProcess::ClosePipe(nullptr, WriteHandle);
+		WriteHandle = {};
+	}
+
+	/** Makes writes return at once when the pipe is full. Only this end changes; the child still reads normally. */
+	bool SetNonBlockingWrites()
+	{
+#if PLATFORM_WINDOWS
+		::DWORD Mode = PIPE_READMODE_BYTE | PIPE_NOWAIT;
+		return ::SetNamedPipeHandleState(NativeHandle(), &Mode, nullptr, nullptr) != 0;
+#else
+		return true;
+#endif
+	}
 };
 
 /**
@@ -246,6 +268,11 @@ public:
 	{
 		if (!ProcessOutputPipe || !ProcessInputPipe)
 		{
+			return false;
+		}
+		if (!ProcessInputPipe.SetNonBlockingWrites())
+		{
+			UE_LOG(LogBertaProcessBridge, Warning, TEXT("Could not make the child stdin pipe non-blocking."));
 			return false;
 		}
 
@@ -319,6 +346,7 @@ public:
 		const int32 PayloadBytes = Utf8Message.Length();
 		FScopeLock Lock(&StateMutex);
 		if (State != EWorkerState::Active
+			|| bInputCloseRequested
 			|| PayloadBytes > MaxPendingInputBytes - PendingInputBytes)
 		{
 			return false;
@@ -334,6 +362,17 @@ public:
 		return true;
 	}
 
+	bool RequestCloseInput()
+	{
+		FScopeLock Lock(&StateMutex);
+		if (State != EWorkerState::Active || bInputCloseRequested)
+		{
+			return false;
+		}
+		bInputCloseRequested = true;
+		return true;
+	}
+
 	bool RequestCancel(const bool bKillTree)
 	{
 		FScopeLock Lock(&StateMutex);
@@ -346,7 +385,7 @@ public:
 		const bool bUpgradeToKillTree = bKillTree && !bShouldKillTree;
 		bShouldKillTree |= bKillTree;
 		State = EWorkerState::CancelRequested;
-		// Terminate from the caller, before it can wait for a worker blocked in WritePipe.
+		// Terminate from the caller, before it can wait for a worker blocked in a pipe call.
 		// A later owner teardown can upgrade an earlier single-process cancellation.
 		if (bFirstRequest || bUpgradeToKillTree)
 		{
@@ -408,8 +447,10 @@ public:
 				return 0;
 			}
 
-			WritePendingInput();
-			FPlatformProcess::Sleep(0.01f);
+			if (!WritePendingInput())
+			{
+				FPlatformProcess::Sleep(0.01f);
+			}
 		}
 	}
 
@@ -450,51 +491,97 @@ private:
 		}
 	}
 
-	void WritePendingInput()
+	/**
+	 * Writes as much queued input as the pipe accepts now. On Win64 it never waits for the child, so the
+	 * worker keeps draining output from a child that answers while it reads. Returns whether bytes were written.
+	 */
+	bool WritePendingInput()
 	{
+		bool bWroteAny = false;
 		for (;;)
 		{
-			TArray<uint8> Message;
 			{
 				FScopeLock Lock(&StateMutex);
-				if (State != EWorkerState::Active || !InputMessages.Dequeue(Message))
+				if (State != EWorkerState::Active || bInputPipeClosed)
 				{
-					return;
+					return bWroteAny;
+				}
+				if (CurrentInputOffset == CurrentInput.Num())
+				{
+					CurrentInput.Reset();
+					CurrentInputOffset = 0;
+					if (!InputMessages.Dequeue(CurrentInput))
+					{
+						if (bInputCloseRequested)
+						{
+							CloseInputPipe();
+						}
+						return bWroteAny;
+					}
 				}
 			}
-			int32 Offset = 0;
-			while (Offset < Message.Num())
-			{
-				{
-					FScopeLock Lock(&StateMutex);
-					if (State != EWorkerState::Active)
-					{
-						PendingInputBytes -= Message.Num() - Offset;
-						return;
-					}
-				}
-				int32 BytesWritten = 0;
-				const bool bWriteSucceeded = FPlatformProcess::WritePipe(
-					ProcessInputPipe.NativeHandle(),
-					Message.GetData() + Offset,
-					Message.Num() - Offset,
-					&BytesWritten);
-				if (!bWriteSucceeded || BytesWritten <= 0)
-				{
-					{
-						FScopeLock Lock(&StateMutex);
-						PendingInputBytes -= Message.Num() - Offset;
-					}
-					UE_LOG(LogBertaProcessBridge, Verbose, TEXT("The child process stopped accepting stdin."));
-					return;
-				}
-				Offset += BytesWritten;
+
+			int32 BytesWritten = 0;
+			if (!WriteInputChunk(BytesWritten))
 			{
 				FScopeLock Lock(&StateMutex);
-				PendingInputBytes -= BytesWritten;
+				bInputCloseRequested = true;
+				DiscardPendingInput();
+				CloseInputPipe();
+				UE_LOG(LogBertaProcessBridge, Verbose, TEXT("The child process stopped accepting stdin."));
+				return bWroteAny;
 			}
+			if (BytesWritten == 0)
+			{
+				return bWroteAny;
+			}
+
+			bWroteAny = true;
+			CurrentInputOffset += BytesWritten;
+			FScopeLock Lock(&StateMutex);
+			PendingInputBytes -= BytesWritten;
+		}
+	}
+
+	/** Returns false when the pipe is broken. Success with zero bytes means that the pipe is full. */
+	bool WriteInputChunk(int32& OutBytesWritten)
+	{
+		OutBytesWritten = 0;
+		// A non-blocking Win64 pipe accepts nothing, rather than a part, when a write exceeds its free space.
+		for (int32 ChunkBytes = FMath::Min(CurrentInput.Num() - CurrentInputOffset, MaxInputWriteBytes);
+			ChunkBytes > 0 && OutBytesWritten == 0;
+			ChunkBytes /= 2)
+		{
+			if (!FPlatformProcess::WritePipe(
+				ProcessInputPipe.NativeHandle(),
+				CurrentInput.GetData() + CurrentInputOffset,
+				ChunkBytes,
+				&OutBytesWritten))
+			{
+				return false;
 			}
 		}
+		return true;
+	}
+
+	/** Requires StateMutex. */
+	void DiscardPendingInput()
+	{
+		PendingInputBytes -= CurrentInput.Num() - CurrentInputOffset;
+		CurrentInput.Reset();
+		CurrentInputOffset = 0;
+		TArray<uint8> DiscardedInput;
+		while (InputMessages.Dequeue(DiscardedInput))
+		{
+			PendingInputBytes -= DiscardedInput.Num();
+		}
+		check(PendingInputBytes == 0);
+	}
+
+	void CloseInputPipe()
+	{
+		ProcessInputPipe.CloseParentWriteHandle();
+		bInputPipeClosed = true;
 	}
 
 	void Finalize(const EBertaProcessFinishReason Reason)
@@ -503,12 +590,7 @@ private:
 		double DurationSeconds = 0.0;
 		{
 			FScopeLock Lock(&StateMutex);
-			TArray<uint8> DiscardedInput;
-			while (InputMessages.Dequeue(DiscardedInput))
-			{
-				PendingInputBytes -= DiscardedInput.Num();
-			}
-			check(PendingInputBytes == 0);
+			DiscardPendingInput();
 			TerminalDurationSeconds = FPlatformTime::Seconds() - StartTimeSeconds;
 			DurationSeconds = TerminalDurationSeconds;
 			TerminalExitCode = ExitCode;
@@ -534,6 +616,11 @@ private:
 	TQueue<TArray<uint8>, EQueueMode::Mpsc> InputMessages;
 	mutable FCriticalSection StateMutex;
 	int32 PendingInputBytes = 0;
+	bool bInputCloseRequested = false;
+	// Worker thread only.
+	TArray<uint8> CurrentInput;
+	int32 CurrentInputOffset = 0;
+	bool bInputPipeClosed = false;
 	EWorkerState State = EWorkerState::NotStarted;
 	bool bShouldKillTree = false;
 	double StartTimeSeconds = 0.0;
@@ -591,6 +678,11 @@ bool UBertaProcess::SendString(const FString& Text)
 bool UBertaProcess::SendLine(const FString& Line)
 {
 	return SendString(Line + LINE_TERMINATOR);
+}
+
+bool UBertaProcess::CloseInput()
+{
+	return State == EBertaProcessState::Running && NativeRunner && NativeRunner->RequestCloseInput();
 }
 
 bool UBertaProcess::Cancel(const bool bKillTree)
