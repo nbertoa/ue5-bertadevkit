@@ -18,7 +18,6 @@
 #include "Graph/ComboGraphNodeSequence.h"
 #include "Settings/ComboGraphProjectSettings.h"
 #include "NiagaraSystem.h"
-#include "Particles/ParticleSystem.h"
 #include "Sound/SoundBase.h"
 
 namespace
@@ -153,7 +152,10 @@ namespace
 				switch (Definition.CueSourceObjectType)
 				{
 				case EComboGraphCueSourceObjectType::Niagara: bResolvable = !Definition.NiagaraSystem.IsNull() && Definition.NiagaraSystem.LoadSynchronous() != nullptr; break;
-				case EComboGraphCueSourceObjectType::Cascade: bResolvable = !Definition.CascadeSystem.IsNull() && Definition.CascadeSystem.LoadSynchronous() != nullptr; break;
+				case EComboGraphCueSourceObjectType::Cascade:
+					// Load by path: UE 5.9 moved UParticleSystem to the optional Cascade plugin.
+					bResolvable = Definition.CascadeSystem.ToSoftObjectPath().TryLoad() != nullptr;
+					break;
 				case EComboGraphCueSourceObjectType::Sound: bResolvable = !Definition.SoundEffect.IsNull() && Definition.SoundEffect.LoadSynchronous() != nullptr; break;
 				default: break;
 				}

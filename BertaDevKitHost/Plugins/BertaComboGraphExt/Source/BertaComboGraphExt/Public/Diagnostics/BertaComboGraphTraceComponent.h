@@ -10,6 +10,7 @@ class UAnimMontage;
 class UComboGraph;
 class UComboGraphAbilityTask_StartGraph;
 class UComboGraphNodeAnimBase;
+class UComboGraphNodeBase;
 
 UENUM(BlueprintType)
 enum class EBertaComboGraphObservationKind : uint8
@@ -123,7 +124,7 @@ private:
 		TWeakObjectPtr<UComboGraph> Graph;
 		TWeakObjectPtr<UComboGraphNodeAnimBase> CurrentNode;
 		TWeakObjectPtr<UComboGraphNodeAnimBase> PreviousNode;
-		TWeakObjectPtr<UComboGraphNodeAnimBase> QueuedNode;
+		TWeakObjectPtr<UComboGraphNodeBase> QueuedNode;
 		TWeakObjectPtr<UAnimMontage> Montage;
 		bool bWindowOpen = false;
 	};
