@@ -351,6 +351,20 @@ FBertaAssetCleanerGraphAnalysis FBertaAssetCleaner::AnalyzePackageGraph(const TA
 		if (!Record.bProtected && !Record.bSkipped && !Result.LivePackages.Contains(Record.PackageName)) Result.OrphanPackages.Add(Record.PackageName);
 	}
 
+	// Orphans belong to the same group when either one depends on the other.
+	TMap<FName, TArray<FName>> ConnectedOrphans;
+	for (const FName Orphan : Result.OrphanPackages)
+	{
+		for (const FName Dependency : ByName.FindChecked(Orphan)->DependencyPackages)
+		{
+			if (Dependency != Orphan && Result.OrphanPackages.Contains(Dependency))
+			{
+				ConnectedOrphans.FindOrAdd(Orphan).Add(Dependency);
+				ConnectedOrphans.FindOrAdd(Dependency).Add(Orphan);
+			}
+		}
+	}
+
 	TSet<FName> Visited;
 	TArray<FName> OrderedOrphans = Result.OrphanPackages.Array();
 	OrderedOrphans.Sort([](const FName& A, const FName& B) { return A.LexicalLess(B); });
@@ -364,13 +378,16 @@ FBertaAssetCleanerGraphAnalysis FBertaAssetCleaner::AnalyzePackageGraph(const TA
 		{
 			const FName Current = Work[Index];
 			Group.Add(Current);
-			for (const FBertaAssetCleanerPackageRecord& Other : Records)
+			if (const TArray<FName>* Connected = ConnectedOrphans.Find(Current))
 			{
-				const bool bConnected = Other.PackageName == Current || Other.DependencyPackages.Contains(Current) || ByName.FindChecked(Current)->DependencyPackages.Contains(Other.PackageName);
-				if (bConnected && Result.OrphanPackages.Contains(Other.PackageName) && !Visited.Contains(Other.PackageName))
+				for (const FName Other : *Connected)
 				{
-					Visited.Add(Other.PackageName);
-					Work.Add(Other.PackageName);
+					bool bAlreadyVisited = false;
+					Visited.Add(Other, &bAlreadyVisited);
+					if (!bAlreadyVisited)
+					{
+						Work.Add(Other);
+					}
 				}
 			}
 		}
