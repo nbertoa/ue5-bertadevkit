@@ -6,7 +6,7 @@ This repository is a UE 5.9 development host for seven independent base plugins 
 
 > **Documentation:** <https://nbertoa.github.io/ue5-bertadevkit/>
 
-> **UE 5.9 status:** the repository targets UE 5.9, but no UE 5.9 build or test run has been recorded yet. The last recorded validation used [UE 5.8.2](docs/development/validation-2026-09-28.md). Notes that still mention UE 5.8 describe engine or vendor behavior observed there and need rechecking in 5.9.
+> **UE 5.9 status:** the seven base plugins build on UE 5.9.0 and their selected Automation Tests pass. See the [validation record](docs/development/validation-2026-12-22.md) for what is not covered, including most optional integrations and hardware behavior. Notes that still mention UE 5.8 describe engine or vendor behavior observed there and need rechecking in 5.9.
 
 ## Plugins
 
