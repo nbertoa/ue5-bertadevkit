@@ -65,7 +65,7 @@ namespace
 		int32 BuiltSizeX = 0, BuiltSizeY = 0, BuiltSizeZ = 0;
 		Texture.GetBuiltTextureSize(static_cast<const ITargetPlatform*>(nullptr), BuiltSizeX, BuiltSizeY, BuiltSizeZ);
 		const uint32 AllMipsMemory = Texture.CalcTextureMemorySizeEnum(TMC_AllMips);
-		AddAssetMessage(MessageLog, Asset, FString::Printf(TEXT("[Texture2D] Source: %dx%d | Built (current editor context): %dx%d | Maximum Texture Size: %d | Texture Group: %s | LOD Bias: %d | Mip Generation: %s | Never Stream: %s | Virtual Texture Streaming: %s | Current-platform all-mips texture memory estimate: %s."), Texture.Source.GetSizeX(), Texture.Source.GetSizeY(), BuiltSizeX, BuiltSizeY, Texture.GetMaxTextureSize(), UTexture::GetTextureGroupString(Texture.LODGroup), Texture.LODBias, UTexture::GetMipGenSettingsString(Texture.MipGenSettings), Texture.NeverStream ? TEXT("true") : TEXT("false"), Texture.VirtualTextureStreaming ? TEXT("true") : TEXT("false"), AllMipsMemory > 0 ? *FormatBytes(AllMipsMemory) : TEXT("Unavailable")));
+		AddAssetMessage(MessageLog, Asset, FString::Printf(TEXT("[Texture2D] Source: %lldx%lld | Built (current editor context): %dx%d | Maximum Texture Size: %d | Texture Group: %s | LOD Bias: %d | Mip Generation: %s | Never Stream: %s | Virtual Texture Streaming: %s | Current-platform all-mips texture memory estimate: %s."), Texture.Source.GetSizeX(), Texture.Source.GetSizeY(), BuiltSizeX, BuiltSizeY, Texture.GetMaxTextureSize(), UTexture::GetTextureGroupString(Texture.LODGroup), Texture.LODBias, UTexture::GetMipGenSettingsString(Texture.MipGenSettings), Texture.NeverStream ? TEXT("true") : TEXT("false"), Texture.VirtualTextureStreaming ? TEXT("true") : TEXT("false"), AllMipsMemory > 0 ? *FormatBytes(AllMipsMemory) : TEXT("Unavailable")));
 
 		TArray<EBertaAssetInsightsReview> Reviews;
 		BertaAssetInsightsRules::EvaluateTextureReviews(Metrics, Reviews);
@@ -75,7 +75,7 @@ namespace
 			switch (Review)
 			{
 			case EBertaAssetInsightsReview::TextureResolution:
-				AddAssetMessage(MessageLog, Asset, FString::Printf(TEXT("[Review] Texture Resolution: Source is %dx%d and per-asset Maximum Texture Size is unrestricted. Texture group/platform settings may still clamp it; review whether full source resolution is needed."), Texture.Source.GetSizeX(), Texture.Source.GetSizeY()));
+				AddAssetMessage(MessageLog, Asset, FString::Printf(TEXT("[Review] Texture Resolution: Source is %lldx%lld and per-asset Maximum Texture Size is unrestricted. Texture group/platform settings may still clamp it; review whether full source resolution is needed."), Texture.Source.GetSizeX(), Texture.Source.GetSizeY()));
 				break;
 			case EBertaAssetInsightsReview::NeverStream:
 				AddAssetMessage(MessageLog, Asset, TEXT("[Review] Never Stream: This large texture can increase resident texture-memory pressure; review whether Never Stream is intentional."));
