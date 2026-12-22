@@ -1,10 +1,10 @@
 # BertaBlackEyeCameraExt
 
-BertaBlackEyeCameraExt is an optional UE 5.8 Runtime/Editor extension for temporary reveals with Black Eye cine cameras. Black Eye controls Follow, LookAt, Orbit, Shot Lists, procedural camera behavior, and any Black Eye manager/priority stack. Berta coordinates one local reveal session, its return and input ownership, generic participants, prototype camera cycling, diagnostics, and Editor authoring checks. It uses the local `PlayerController` and standard `SetViewTargetWithBlend`; `ABlackEyeCameraManager` is not required.
+BertaBlackEyeCameraExt is an optional UE 5.9 Runtime/Editor extension for temporary reveals with Black Eye cine cameras. Black Eye controls Follow, LookAt, Orbit, Shot Lists, procedural camera behavior, and any Black Eye manager/priority stack. Berta coordinates one local reveal session, its return and input ownership, generic participants, prototype camera cycling, diagnostics, and Editor authoring checks. It uses the local `PlayerController` and standard `SetViewTargetWithBlend`; `ABlackEyeCameraManager` is not required.
 
 ## Requirements and installation
 
-Install a legitimate Black Eye Camera 2.0 copy separately, copy `BertaDevKitHost/Plugins/BertaBlackEyeCameraExt/` to `<YourProject>/Plugins/BertaBlackEyeCameraExt/`, enable **Black Eye** (`Black_Eye`) and **BertaBlackEyeCameraExt**, then build the UE 5.8 C++ project. The extension is disabled by default and depends on `Black_Eye`; Black Eye is not distributed in this repository. The locally inspected API is version `2.0.7` for UE 5.8. Compatibility with other vendor versions has not been verified.
+Install a legitimate Black Eye Camera 2.0 copy separately, copy `BertaDevKitHost/Plugins/BertaBlackEyeCameraExt/` to `<YourProject>/Plugins/BertaBlackEyeCameraExt/`, enable **Black Eye** (`Black_Eye`) and **BertaBlackEyeCameraExt**, then build the UE 5.9 C++ project. The extension is disabled by default and depends on `Black_Eye`; Black Eye is not distributed in this repository. The locally inspected API is version `2.0.7` for UE 5.8. Compatibility with other vendor versions has not been verified.
 
 ## Reveal workflows
 

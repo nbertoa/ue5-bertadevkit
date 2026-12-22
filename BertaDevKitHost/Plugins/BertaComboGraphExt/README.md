@@ -1,6 +1,6 @@
 # BertaComboGraphExt
 
-Optional UE 5.8 Runtime/Editor tooling for projects that already own and use Combo Graph `1.6.3+5.8`. The plugin is disabled by default, contains no Combo Graph source or content, and does not change Combo Graph assets at runtime.
+Optional UE 5.9 Runtime/Editor tooling for projects that already own and use Combo Graph `1.6.3+5.8`. The plugin is disabled by default, contains no Combo Graph source or content, and does not change Combo Graph assets at runtime.
 
 ## Contract Validator
 

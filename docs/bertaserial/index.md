@@ -1,6 +1,6 @@
 # BertaSerial
 
-BertaSerial provides Win64 Runtime COM-port enumeration and asynchronous serial transport for Unreal Engine 5.8. It is an independent plugin with C++ and Blueprint APIs and no dependency on another Berta plugin.
+BertaSerial provides Win64 Runtime COM-port enumeration and asynchronous serial transport for Unreal Engine 5.9. It is an independent plugin with C++ and Blueprint APIs and no dependency on another Berta plugin.
 
 ## Install
 

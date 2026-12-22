@@ -1,10 +1,10 @@
 # BertaBlackEyeCameraExt
 
-An optional Unreal Engine 5.8 Runtime/Editor extension for prototyping temporary reveals with Black Eye cameras. It coordinates entering and leaving a camera, input, generic participants, diagnostics, and Editor setup. Black Eye remains responsible for camera behavior, Follow, LookAt, Orbit, Shot Lists, procedural composition, and its optional camera manager/priority stack.
+An optional Unreal Engine 5.9 Runtime/Editor extension for prototyping temporary reveals with Black Eye cameras. It coordinates entering and leaving a camera, input, generic participants, diagnostics, and Editor setup. Black Eye remains responsible for camera behavior, Follow, LookAt, Orbit, Shot Lists, procedural composition, and its optional camera manager/priority stack.
 
 ## Requirements and installation
 
-Install a legitimate Black Eye Camera 2.0 copy separately in the target UE 5.8 project. Copy `BertaDevKitHost/Plugins/BertaBlackEyeCameraExt/` to `<YourProject>/Plugins/BertaBlackEyeCameraExt/`, enable **Black Eye** (`Black_Eye`) and **BertaBlackEyeCameraExt**, then build the C++ project. The extension is disabled by default and declares `Black_Eye` as a plugin and Runtime module dependency. This repository does not distribute Black Eye source, assets, or binaries. The locally inspected API is Black Eye `2.0.7` for UE 5.8; other Black Eye versions have not been verified.
+Install a legitimate Black Eye Camera 2.0 copy separately in the target UE 5.9 project. Copy `BertaDevKitHost/Plugins/BertaBlackEyeCameraExt/` to `<YourProject>/Plugins/BertaBlackEyeCameraExt/`, enable **Black Eye** (`Black_Eye`) and **BertaBlackEyeCameraExt**, then build the C++ project. The extension is disabled by default and declares `Black_Eye` as a plugin and Runtime module dependency. This repository does not distribute Black Eye source, assets, or binaries. The locally inspected API is Black Eye `2.0.7` for UE 5.8; other Black Eye versions have not been verified.
 
 Reveals and the switcher use the existing local `PlayerController`, its `PlayerCameraManager`, and UE `SetViewTargetWithBlend`. They do not require `ABlackEyeCameraManager`. A custom manager must still honor the standard ViewTarget contract; this plugin cannot guarantee the behavior of every external camera system. The plugin is local-player oriented and does not replicate reveal sessions.
 

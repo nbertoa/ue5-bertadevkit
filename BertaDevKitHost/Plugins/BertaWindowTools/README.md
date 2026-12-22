@@ -1,15 +1,15 @@
 # BertaWindowTools
 
-BertaWindowTools is an independent Unreal Engine 5.8 Runtime plugin for inspecting and controlling the game window associated with a supplied world context. Its stateless C++ and Blueprint API can move, resize, center, maximize, minimize, restore, focus, and retitle that window without enumerating or controlling unrelated operating-system windows.
+BertaWindowTools is an independent Unreal Engine 5.9 Runtime plugin for inspecting and controlling the game window associated with a supplied world context. Its stateless C++ and Blueprint API can move, resize, center, maximize, minimize, restore, focus, and retitle that window without enumerating or controlling unrelated operating-system windows.
 
 Complete technical documentation: <https://nbertoa.github.io/ue5-bertadevkit/bertawindowtools/>
 
 ## Requirements and installation
 
-- Unreal Engine 5.8
+- Unreal Engine 5.9
 - A supported C++ toolchain when building from source
 
-Copy this directory into a UE 5.8 project:
+Copy this directory into a UE 5.9 project:
 
 ```text
 BertaDevKitHost/Plugins/BertaWindowTools/

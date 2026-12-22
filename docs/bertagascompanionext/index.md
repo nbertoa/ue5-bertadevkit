@@ -1,10 +1,10 @@
 # BertaGASCompanionExt
 
-BertaGASCompanionExt is an optional Unreal Engine 5.8 Runtime/Editor extension for projects already using GAS Companion. It is disabled by default and does not replace, fork, or modify GAS Companion.
+BertaGASCompanionExt is an optional Unreal Engine 5.9 Runtime/Editor extension for projects already using GAS Companion. It is disabled by default and does not replace, fork, or modify GAS Companion.
 
 ## Setup
 
-Install a licensed GAS Companion copy as a discoverable UE 5.8 engine plugin or at `BertaDevKitHost/Plugins/GASCompanion/`, then enable **BertaDevKit**, **GAS Companion**, **Targeting System**, and **BertaGASCompanionExt**. The project-local GAS Companion directory is ignored and must never be committed.
+Install a licensed GAS Companion copy as a discoverable UE 5.9 engine plugin or at `BertaDevKitHost/Plugins/GASCompanion/`, then enable **BertaDevKit**, **GAS Companion**, **Targeting System**, and **BertaGASCompanionExt**. The project-local GAS Companion directory is ignored and must never be committed.
 
 ## Universal Gameplay Tags
 

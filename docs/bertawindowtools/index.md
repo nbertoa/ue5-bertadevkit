@@ -1,10 +1,10 @@
 # BertaWindowTools
 
-BertaWindowTools is an independent Unreal Engine 5.8 Runtime plugin for inspecting and controlling the game window belonging to a supplied world context. It exposes a stateless C++ and Blueprint API and does not enumerate, accept handles for, or manipulate unrelated operating-system windows.
+BertaWindowTools is an independent Unreal Engine 5.9 Runtime plugin for inspecting and controlling the game window belonging to a supplied world context. It exposes a stateless C++ and Blueprint API and does not enumerate, accept handles for, or manipulate unrelated operating-system windows.
 
 ## Installation
 
-Copy the plugin into a UE 5.8 project's plugin directory:
+Copy the plugin into a UE 5.9 project's plugin directory:
 
 ```text
 BertaDevKitHost/Plugins/BertaWindowTools/

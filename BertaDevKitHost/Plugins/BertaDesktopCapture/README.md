@@ -1,17 +1,17 @@
 # BertaDesktopCapture
 
-BertaDesktopCapture is an independent Unreal Engine 5.8 Win64 Runtime plugin that captures a physical display or visible top-level desktop window into a live transient `UTexture2D` for UMG, materials, dashboards, visualization, and R&D.
+BertaDesktopCapture is an independent Unreal Engine 5.9 Win64 Runtime plugin that captures a physical display or visible top-level desktop window into a live transient `UTexture2D` for UMG, materials, dashboards, visualization, and R&D.
 
 Complete technical documentation: <https://nbertoa.github.io/ue5-bertadevkit/bertadesktopcapture/>
 
 ## Requirements and installation
 
-- Unreal Engine 5.8
+- Unreal Engine 5.9
 - Win64
 - Windows 10 version 1903 (build 18362) or later, where programmatic Windows Graphics Capture interop is available
 - A supported C++ toolchain when building from source
 
-Copy this directory into a UE 5.8 project:
+Copy this directory into a UE 5.9 project:
 
 ```text
 BertaDevKitHost/Plugins/BertaDesktopCapture/

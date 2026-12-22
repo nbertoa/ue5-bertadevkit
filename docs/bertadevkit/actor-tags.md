@@ -1,12 +1,12 @@
 # Actor Tag vocabulary
 
-BertaDevKit provides **40 explicit names across 16 subfamilies** under `Berta.ActorTag.*` for Unreal Engine **5.8**. They describe static actor classifications, opt-in capabilities, and actor-level reference markers. Native Gameplay Tags supply a selectable dictionary; projects copy a selected tag's name into native **Actor Tags** (`AActor::Tags`, an array of `FName`). This adds no runtime tag container or gameplay system.
+BertaDevKit provides **40 explicit names across 16 subfamilies** under `Berta.ActorTag.*` for Unreal Engine **5.9**. They describe static actor classifications, opt-in capabilities, and actor-level reference markers. Native Gameplay Tags supply a selectable dictionary; projects copy a selected tag's name into native **Actor Tags** (`AActor::Tags`, an array of `FName`). This adds no runtime tag container or gameplay system.
 
 Registration does not assign tags to actors or implement capabilities. A marker does not prove current availability, authorization, or state. Every Anchor/Point entry identifies an actor used as a spatial reference: read the actor's existing transform or project-owned data. The name supplies no component, socket, transform, area bounds, or route data of its own.
 
 ## Installation and registration
 
-1. Copy the existing `BertaDevKit` plugin into your UE 5.8 project's `Plugins` directory, preserving `Config/Tags/BertaActorTags.ini` and `Source`. Build the project for your engine installation.
+1. Copy the existing `BertaDevKit` plugin into your UE 5.9 project's `Plugins` directory, preserving `Config/Tags/BertaActorTags.ini` and `Source`. Build the project for your engine installation.
 2. Enable **BertaDevKit** in **Edit → Plugins**, including its existing declared prerequisites. **BertaGASCompanionExt and GAS Companion are not required for this vocabulary.** No new plugin or module is needed.
 3. Restart Editor. In **Edit → Project Settings → Project → Gameplay Tags**, keep **Import Tags From Config** enabled for the native config dictionary workflow. Do not silently override a project's deliberate import policy.
 4. Open **Manage Gameplay Tags**, search for `Berta.ActorTag.Targeting.Focusable`, and inspect its `BertaActorTags.ini` source and description. Select it in an `FGameplayTag` property. Actor Tags remain manually entered names in **Details → Actor → Tags**; that array does not become a Gameplay Tag picker.
@@ -457,12 +457,12 @@ For an approved rename:
 
 Run `python Scripts/Validate-GameplayTagCatalog.py` and `mkdocs build --strict` from the repository root. The checker preserves the independent **474-name / 23-family** approval contract and checks these **40 names / 16 subfamilies**, syntax, ordering, comments, collisions, and reference coverage. The approved ActorTag SHA-256 is `c5fe8e14d33dbab83a7a43448ec73c71245c1533d8ab5b1c23fa406716589baf` (sort full names lexically, join with LF, append one LF, encode UTF-8).
 
-Compile `BertaDevKitHostEditor Win64 Development` using UE 5.8 UBT / `Build.bat`, with the normal host configuration and BertaGASCompanionExt disabled. Static checks and compilation do not establish runtime registration or Sandbox behavior. No redundant C++ test of Unreal's `ActorHasTag` implementation is needed for this dictionary.
+Compile `BertaDevKitHostEditor Win64 Development` using UE 5.9 UBT / `Build.bat`, with the normal host configuration and BertaGASCompanionExt disabled. Static checks and compilation do not establish runtime registration or Sandbox behavior. No redundant C++ test of Unreal's `ActorHasTag` implementation is needed for this dictionary.
 
 Nicolás should perform these checks manually; do not launch Unreal as part of the static/build workflow:
 
 1. Enable **BertaDevKit** with **BertaGASCompanionExt disabled**.
-2. Restart the UE 5.8 Editor.
+2. Restart the UE 5.9 Editor.
 3. Confirm `Berta.ActorTag.Targeting.Focusable` appears in Gameplay Tag Manager with source **BertaActorTags.ini** and its intended eligibility description.
 4. Inspect representative entries from different subfamilies, such as `Berta.ActorTag.AI.CoverPoint`, `Berta.ActorTag.Spawn.Checkpoint`, and `Berta.ActorTag.VFX.VFXAnchor`.
 5. Place a plain cube in a test level.

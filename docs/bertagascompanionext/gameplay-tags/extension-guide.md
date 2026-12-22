@@ -21,7 +21,7 @@ For this release the contract is exactly 474 names and 23 families. Do not updat
 9. **Approve the name-set change.** Review the actual INI name diff, then update the family's count and fingerprint in `APPROVED`, `EXPECTED_TOTAL` when needed, the overview table, family heading count, and any affected count claims. This is a deliberate catalog revision, not an accidental relaxation of the original 474-tag contract.
 10. **Run static validation:** `python Scripts/Validate-GameplayTagCatalog.py` from the repository root. It must report consistent counts, approved fingerprints, comments, and one dedicated reference entry per tag.
 11. **Build documentation:** install `requirements-docs.txt` if needed, then run `mkdocs build --strict`. Resolve errors and broken internal links; inspect the generated reference page for readability.
-12. **Compile when needed.** If registration or dependencies changed, compile the relevant UE 5.8 target through UBT, explicitly enabling the optional extension. Do not count a base host build as extension coverage.
+12. **Compile when needed.** If registration or dependencies changed, compile the relevant UE 5.9 target through UBT, explicitly enabling the optional extension. Do not count a base host build as extension coverage.
 13. **Perform manual Unreal verification when required.** Restart Editor, inspect source/tooltip/picker, exercise affected references, and verify packaged/runtime behavior when relevant. Launching Unreal requires Nicolas's explicit authorization during automated work.
 14. **Review compatibility and the complete diff.** Keep changes limited to the approved vocabulary and integration. Include no commercial source or unrelated assets. Preserve serialized users or provide a migration plan.
 
@@ -68,7 +68,7 @@ Use the independent `UBertaGameplayTagUsageFinder` to inspect asset references b
 
 ## Compile-only verification
 
-Resolve the UE 5.8 installation from `UE_5_8_ROOT` or the Epic Launcher manifest, following the repository's [development instructions](../../development/index.md). Call the resolved `Engine/Build/BatchFiles/Build.bat` with:
+Resolve the UE 5.9 installation from `UE_5_9_ROOT` or the Epic Launcher manifest, following the repository's [development instructions](../../development/index.md). Call the resolved `Engine/Build/BatchFiles/Build.bat` with:
 
 ```text
 BertaDevKitHostEditor Win64 Development -Project="<absolute host .uproject path>" -EnablePlugin=BertaGASCompanionExt -WaitMutex -NoHotReloadFromIDE

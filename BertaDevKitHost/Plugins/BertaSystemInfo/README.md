@@ -1,15 +1,15 @@
 # BertaSystemInfo
 
-BertaSystemInfo is an independent, read-only Unreal Engine 5.8 Runtime plugin for querying the operating system, CPU, GPU, memory, connected displays, available display modes, and audio input/output devices. It is stateless: every function queries current UE/platform state and does not cache devices, tick, poll, or register hotplug callbacks.
+BertaSystemInfo is an independent, read-only Unreal Engine 5.9 Runtime plugin for querying the operating system, CPU, GPU, memory, connected displays, available display modes, and audio input/output devices. It is stateless: every function queries current UE/platform state and does not cache devices, tick, poll, or register hotplug callbacks.
 
 Complete technical documentation: <https://nbertoa.github.io/ue5-bertadevkit/bertasysteminfo/>
 
 ## Requirements and installation
 
-- Unreal Engine 5.8
+- Unreal Engine 5.9
 - A supported C++ toolchain when building from source
 
-Copy this directory into a UE 5.8 project:
+Copy this directory into a UE 5.9 project:
 
 ```text
 BertaDevKitHost/Plugins/BertaSystemInfo/

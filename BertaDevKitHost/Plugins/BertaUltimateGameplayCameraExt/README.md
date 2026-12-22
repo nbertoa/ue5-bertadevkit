@@ -1,6 +1,6 @@
 # BertaUltimateGameplayCameraExt
 
-Optional UE 5.8 Runtime/Editor integration for projects with a licensed local Ultimate Gameplay Camera installation. This plugin is disabled by default and contains no UGC source, content, or assets.
+Optional UE 5.9 Runtime/Editor integration for projects with a licensed local Ultimate Gameplay Camera installation. This plugin is disabled by default and contains no UGC source, content, or assets.
 
 **Recommended UE 5.8 Sandbox setup:** Create a project-owned **Blueprint child of the vendor `BP_UGCCameraManager`**, for example `BP_SandboxUGCCameraManager`. In its **Class Defaults**, set **`Default Camera Data = DA_Camera_Medium`** (or the initial project-owned UGC Camera Data Asset). Assign this child as **`Player Camera Manager Class`** on the **existing** PlayerController; do not replace a GAS Companion / interaction Controller with the vendor demo Controller. Add `UBertaUGCCameraCycleComponent` to the same PlayerController. Set its ordered `CameraPresets` array to distinct, valid UGC data assets **including the exact asset selected as `Default Camera Data`**, e.g. `[DA_Camera_Medium, DA_Camera_Near, DA_Camera_Far]`. Use `Berta.UGC.Dump` in PIE to check Manager, ActivePreset, and CycleActiveIndex before `Berta.UGC.Next`. Optionally bind the project's own input actions to `SelectNextCamera()` / `SelectPreviousCamera()` or `SelectCamera(Index)` after verifying the console commands.
 

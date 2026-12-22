@@ -1,10 +1,10 @@
 # BertaGASCompanionExt
 
-Focused Unreal Engine 5.8 diagnostics, validation, targeting, and compatibility helpers for projects that already use GAS Companion.
+Focused Unreal Engine 5.9 diagnostics, validation, targeting, and compatibility helpers for projects that already use GAS Companion.
 
 ## Local prerequisite
 
-Install a licensed GAS Companion copy as a discoverable UE 5.8 engine plugin or locally at `BertaDevKitHost/Plugins/GASCompanion/`. That commercial plugin is never part of the public repository; the project-local directory is ignored by Git.
+Install a licensed GAS Companion copy as a discoverable UE 5.9 engine plugin or locally at `BertaDevKitHost/Plugins/GASCompanion/`. That commercial plugin is never part of the public repository; the project-local directory is ignored by Git.
 
 `BertaGASCompanionExt` is disabled by default. Enable both `GASCompanion` and `BertaGASCompanionExt` only in projects where the local prerequisite is available.
 

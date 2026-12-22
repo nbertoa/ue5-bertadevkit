@@ -3,7 +3,7 @@
   "Version": 1,
   "VersionName": "1.0",
   "FriendlyName": "BertaSerial",
-  "Description": "Win64 Runtime serial-port communication for Unreal Engine 5.8.",
+  "Description": "Win64 Runtime serial-port communication for Unreal Engine 5.9.",
   "Category": "Input Devices",
   "CreatedBy": "Nicolas Bertoa",
   "CreatedByURL": "https://github.com/nbertoa",

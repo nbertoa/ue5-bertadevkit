@@ -1,16 +1,16 @@
 # BertaDualSense
 
-BertaDualSense is an independent Unreal Engine 5.8 Runtime input-device plugin for native Sony DualSense and DualSense Edge controllers on Win64. It uses SDL3 to deliver normal Unreal input, selected DualSense hardware features, and standard UE output paths without a dependency on BertaDevKit.
+BertaDualSense is an independent Unreal Engine 5.9 Runtime input-device plugin for native Sony DualSense and DualSense Edge controllers on Win64. It uses SDL3 to deliver normal Unreal input, selected DualSense hardware features, and standard UE output paths without a dependency on BertaDevKit.
 
 Complete technical documentation: <https://nbertoa.github.io/ue5-bertadevkit/bertadualsense/>
 
 ## Requirements and installation
 
-- Unreal Engine 5.8
+- Unreal Engine 5.9
 - Win64
 - A supported C++ toolchain when building from source
 
-Copy this directory into a UE 5.8 project:
+Copy this directory into a UE 5.9 project:
 
 ```text
 BertaDevKitHost/Plugins/BertaDualSense/
@@ -107,7 +107,7 @@ XInput can continue to handle Xbox/XInput controllers. Steam Input, DS4Windows, 
 
 ## Limits
 
-- Win64 and UE 5.8 only.
+- Win64 and UE 5.9 only.
 - Only the listed Sony VID/PID pairs are accepted.
 - No custom touch gestures, touchpad pressure, speaker/audio, or custom HID transport API.
 - The PS and microphone buttons are custom keys, not standard Unreal gamepad aliases.

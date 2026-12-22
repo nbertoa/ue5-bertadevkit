@@ -4,7 +4,7 @@ This is Nicolás's personal catalog of optional external Unreal Engine plugins a
 
 When evaluating a new need:
 
-1. Check UE 5.8 native functionality.
+1. Check UE 5.9 native functionality.
 2. Check whether BertaDevKit already solves it.
 3. Check this personal plugin toolbox.
 4. Implement new BertaDevKit functionality only when a concrete reusable gap remains.
@@ -15,7 +15,7 @@ Do not introduce a hard dependency on a listed tool without explicit authorizati
 
 These tools may be inspected as legitimate personal development references, and modified or stored in a private project repository only when their license permits it. Before committing a commercial plugin, verify its license, collaborator-sharing terms, repository visibility, and redistribution restrictions.
 
-Never place proprietary plugin source, content, assets, binaries, documentation, or copied implementation details in the public BertaDevKit repository unless redistribution is explicitly permitted. Learn from architecture, behavior, UX, API concepts, and tradeoffs; implement equivalent BertaDevKit features independently with original code and UE 5.8 public APIs/source/documentation. BertaDevKit remains independently buildable without commercial plugins unless explicitly authorized; unclear licensing means reference-only, with no copying or redistribution.
+Never place proprietary plugin source, content, assets, binaries, documentation, or copied implementation details in the public BertaDevKit repository unless redistribution is explicitly permitted. Learn from architecture, behavior, UX, API concepts, and tradeoffs; implement equivalent BertaDevKit features independently with original code and UE 5.9 public APIs/source/documentation. BertaDevKit remains independently buildable without commercial plugins unless explicitly authorized; unclear licensing means reference-only, with no copying or redistribution.
 
 ## Managed by Project Setup
 
@@ -72,11 +72,11 @@ These tools are especially valuable when their corresponding subsystem is alread
 
 ### State Tree Tools — Lunar Workshop
 
-Available in Nicolás's personal Fab library. When a project uses StateTree, check UE 5.8 native functionality and State Tree Tools before writing a custom reusable Task or Condition. It covers recurring integrations and actions around events/delegates, properties, callbacks, Actor/Component work, animation, Niagara, audio, debugging, Enhanced Input, UMG, GAS, and gameplay/AI events.
+Available in Nicolás's personal Fab library. When a project uses StateTree, check UE 5.9 native functionality and State Tree Tools before writing a custom reusable Task or Condition. It covers recurring integrations and actions around events/delegates, properties, callbacks, Actor/Component work, animation, Niagara, audio, debugging, Enhanced Input, UMG, GAS, and gameplay/AI events.
 
 - Fab: <https://www.fab.com/listings/9ad18b3d-9a5d-4b95-ac3b-c7ba27ab9e35>
 
-Reverify UE 5.8 compatibility before project adoption.
+Reverify UE 5.9 compatibility before project adoption.
 
 ### PCG Extended Toolkit / PCGEx
 
@@ -116,7 +116,7 @@ Available in Nicolás's personal Fab library. For substantial environment/materi
 
 ### Runtime Audio Importer
 
-Available in Nicolás's personal Fab library. Check it and UE 5.8 native audio APIs before building runtime external-audio import, decoding/transcoding, streaming, microphone capture, or voice/audio ingestion infrastructure.
+Available in Nicolás's personal Fab library. Check it and UE 5.9 native audio APIs before building runtime external-audio import, decoding/transcoding, streaming, microphone capture, or voice/audio ingestion infrastructure.
 
 - Fab: <https://www.fab.com/listings/66e0d72e-982f-4d9e-aaaf-13a1d22efad1>
 
@@ -142,7 +142,7 @@ Use if Blueprint graph comment resizing or presets become friction; do not dupli
 
 ### Fluid Ninja VFX Tools
 
-Use for specialized fluid/VFX work such as fluid simulation, flow maps, volumetrics, and Niagara workflows; reverify UE 5.8 compatibility before project adoption. [Fab](https://www.fab.com/listings/90266972-0597-4404-a54a-8c0b7e00a005)
+Use for specialized fluid/VFX work such as fluid simulation, flow maps, volumetrics, and Niagara workflows; reverify UE 5.9 compatibility before project adoption. [Fab](https://www.fab.com/listings/90266972-0597-4404-a54a-8c0b7e00a005)
 
 ### Voyager: Cover System
 
@@ -242,7 +242,7 @@ Available, but UForge is the more general external-API foundation. Prefer UForge
 
 ### Plugin Builder
 
-Available, but its Marketplace/multi-engine packaging workflow is not central to UE 5.8-only, personal-first BertaDevKit. Keep it as a lookup option if distribution requirements change. [Fab](https://www.fab.com/listings/5f5b357f-c6c0-4466-b616-25db02071c8d)
+Available, but its Marketplace/multi-engine packaging workflow is not central to UE 5.9-only, personal-first BertaDevKit. Keep it as a lookup option if distribution requirements change. [Fab](https://www.fab.com/listings/5f5b357f-c6c0-4466-b616-25db02071c8d)
 
 ### Visual Studio Integration Tool
 

@@ -1,6 +1,6 @@
 # BertaDesktopCapture
 
-BertaDesktopCapture is a Win64 Runtime C++ and Blueprint plugin for capturing a physical display or a visible top-level desktop window into a continuously updated Unreal `UTexture2D`. It targets Unreal Engine 5.8 and requires Windows 10 version 1903 (build 18362) or later for programmatic Windows Graphics Capture interop.
+BertaDesktopCapture is a Win64 Runtime C++ and Blueprint plugin for capturing a physical display or a visible top-level desktop window into a continuously updated Unreal `UTexture2D`. It targets Unreal Engine 5.9 and requires Windows 10 version 1903 (build 18362) or later for programmatic Windows Graphics Capture interop.
 
 ## Install
 

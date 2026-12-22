@@ -2,7 +2,7 @@
 
 A Gameplay Tag is a named, hierarchical label in Unreal's shared tag dictionary. An object can store tags in an `FGameplayTag` or `FGameplayTagContainer`, expose them through a tag provider, or use them as configuration for GAS. Projects evaluate these labels to make decisions. A label has no executable behavior of its own.
 
-BertaGASCompanionExt provides **474 explicit tags across 23 conceptual families**, ready to reuse in Unreal Engine **5.8** projects. The catalog supplies a common vocabulary for recurring concepts so each new prototype does not need to invent its own jump, life-state, damage, inventory, targeting, and presentation terminology. Projects can adopt any subset. Implicit parent nodes visible in the picker are additional hierarchy nodes, not additional explicit catalog entries.
+BertaGASCompanionExt provides **474 explicit tags across 23 conceptual families**, ready to reuse in Unreal Engine **5.9** projects. The catalog supplies a common vocabulary for recurring concepts so each new prototype does not need to invent its own jump, life-state, damage, inventory, targeting, and presentation terminology. Projects can adopt any subset. Implicit parent nodes visible in the picker are additional hierarchy nodes, not additional explicit catalog entries.
 
 The ordinary namespace is `Berta.*`. Cosmetic cue identifiers use `GameplayCue.Berta.*` so they participate in Unreal's native cue hierarchy. Names are stable API: serialized assets and code can depend on them. Read [conventions](conventions.md) before inventing a near-equivalent name.
 
@@ -10,7 +10,7 @@ The ordinary namespace is `Berta.*`. Cosmetic cue identifiers use `GameplayCue.B
 
 For static actor classifications and spatial reference markers stored as native Actor Tags (`FName`), see the base plugin's separate [Actor Tag vocabulary](../../bertadevkit/actor-tags.md). It works with BertaGASCompanionExt disabled and does not change this catalog's names or semantics. Gameplay Tag hierarchy matching does not apply to `Actor Has Tag` comparisons.
 
-1. Install the existing BertaDevKit and BertaGASCompanionExt plugins in your UE 5.8 project, preserving their directory structure including `Config/Tags`. Install a licensed local GAS Companion copy, either as a discoverable engine plugin or project plugin. Commercial source is not distributed here.
+1. Install the existing BertaDevKit and BertaGASCompanionExt plugins in your UE 5.9 project, preserving their directory structure including `Config/Tags`. Install a licensed local GAS Companion copy, either as a discoverable engine plugin or project plugin. Commercial source is not distributed here.
 2. Enable GAS Companion and BertaGASCompanionExt in **Edit → Plugins**. The extension descriptor also declares its BertaDevKit and other existing native prerequisites. Resolve missing dependencies before continuing.
 3. Restart Unreal Editor. In **Edit → Project Settings → Project → Gameplay Tags**, keep **Import Tags From Config** enabled. This is the native default in the inspected UE 5.8.2 installation; do not change a project's deliberate policy silently. See the [registration details](architecture.md#import-policy).
 4. Open **Manage Gameplay Tags**. Search for `Berta.Ability.Movement.Jump`, `Berta.State.Movement.Jumping`, and `GameplayCue.Berta.Movement.Jump`. Inspect their source and tooltip comments.
@@ -20,7 +20,7 @@ Enabling the catalog **registers vocabulary**. It does not grant an ability, add
 
 ## Reading path
 
-- [Architecture and UE 5.8 evidence](architecture.md): files, startup, dependencies, import policy, and staging assumptions.
+- [Architecture and UE 5.9 evidence](architecture.md): files, startup, dependencies, import policy, and staging assumptions.
 - [Conventions](conventions.md): names, composition, matching direction, explicit parents, and compatibility.
 - [Integration and GA_Jump](integration.md): Blueprint, C++, GAS, and manual Sandbox adoption.
 - [Ownership and lifecycle](lifecycle.md): source of truth, overlapping contributions, authority, and cleanup.

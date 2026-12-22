@@ -1,15 +1,15 @@
 # BertaProcessBridge
 
-BertaProcessBridge is an independent Unreal Engine 5.8 Runtime plugin for launching one external executable per process object. Its C++ and Blueprint API provides asynchronous text output, text stdin, completion results, and cancellation without introducing a shell.
+BertaProcessBridge is an independent Unreal Engine 5.9 Runtime plugin for launching one external executable per process object. Its C++ and Blueprint API provides asynchronous text output, text stdin, completion results, and cancellation without introducing a shell.
 
 Complete technical documentation: <https://nbertoa.github.io/ue5-bertadevkit/bertaprocessbridge/>
 
 ## Requirements and installation
 
-- Unreal Engine 5.8
+- Unreal Engine 5.9
 - A supported C++ toolchain when building from source
 
-Copy this directory into a UE 5.8 project:
+Copy this directory into a UE 5.9 project:
 
 ```text
 BertaDevKitHost/Plugins/BertaProcessBridge/

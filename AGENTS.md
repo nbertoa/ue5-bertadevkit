@@ -2,19 +2,19 @@
 
 ## Project Contract
 
-This repository contains **BertaDevKit**, a personal Unreal Engine 5.8 toolkit for R&D, prototyping, debugging, editor
+This repository contains **BertaDevKit**, a personal Unreal Engine 5.9 toolkit for R&D, prototyping, debugging, editor
 automation, validation, and everyday development.
 
 BertaDevKit exists to turn recurring development friction into small, reusable, maintainable utilities.
 
 ### Engine Target
 
-BertaDevKit is **Unreal Engine 5.8 only**.
+BertaDevKit is **Unreal Engine 5.9 only**.
 
 Do not add backward compatibility, engine-version macros, legacy workarounds, or support for older Unreal versions
 unless explicitly requested.
 
-For version-sensitive Unreal behavior, verify against UE 5.8 documentation, engine source, or a reproducible experiment.
+For version-sensitive Unreal behavior, verify against UE 5.9 documentation, engine source, or a reproducible experiment.
 Never invent Unreal APIs or behavior.
 
 ### Repository Structure
@@ -131,7 +131,7 @@ Never commit proprietary plugin source, content, assets, binaries, documentation
 the public BertaDevKit repository unless its license explicitly permits redistribution. Never copy proprietary code,
 comments, assets, identifiers, or substantial implementation details into BertaDevKit. Learn from architecture,
 behavior, UX, API concepts, problems, and tradeoffs; implement any equivalent feature independently with original code
-and UE 5.8 public APIs, source, and documentation. Keep BertaDevKit independently buildable without commercial plugins
+and UE 5.9 public APIs, source, and documentation. Keep BertaDevKit independently buildable without commercial plugins
 unless Nicolás explicitly authorizes a dependency. If a license is unclear, treat the plugin as reference-only and do
 not copy or redistribute anything.
 
@@ -455,7 +455,7 @@ documented commands or behavior.
 
 Baseline when relevant:
 
-1. Build `BertaDevKitHostEditor Win64 Development` with UE 5.8 through UBT.
+1. Build `BertaDevKitHostEditor Win64 Development` with UE 5.9 through UBT.
 2. Add or update affected Unreal Automation Tests when appropriate, but do not launch Unreal to execute them unless
    Nicolás explicitly authorizes it.
 3. Review new warnings.
