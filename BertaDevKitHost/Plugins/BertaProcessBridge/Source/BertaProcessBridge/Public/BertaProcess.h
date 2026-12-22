@@ -61,6 +61,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "BertaProcessBridge|Process|Input")
 	bool SendLine(const FString& Line);
 
+	/**
+	 * Closes stdin after the input accepted so far is written, so a child that reads until end of input can finish.
+	 * Later sends are rejected. Returns false if input is already closed or the process is not running.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "BertaProcessBridge|Process|Input")
+	bool CloseInput();
+
 	/** Requests cancellation. The native worker supplies the single terminal result. */
 	UFUNCTION(BlueprintCallable, Category = "BertaProcessBridge|Process")
 	bool Cancel(bool bKillTree = true);

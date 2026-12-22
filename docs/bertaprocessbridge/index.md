@@ -40,6 +40,7 @@ One `UBertaProcess` represents exactly one successful launch.
 | `TryGetResult` | Resets its output and returns `false` while running; returns the cached terminal result afterward. |
 | `SendString` | Accepts the complete supplied text for queued UTF-8 delivery and adds no newline. `true` means accepted, not delivered to the child. Pending input is finite, so a message is rejected atomically with `false` when capacity is unavailable. Empty input is an accepted no-op while input is available. |
 | `SendLine` | Appends exactly one UE platform line terminator, then uses the same acceptance and capacity rules. Existing terminators are not normalized. |
+| `CloseInput` | Closes stdin after the input accepted so far is written, so a child that reads until end of input can finish. Later sends return `false`. Returns `false` if input is already closed or the process is not running. |
 | `Cancel` | Accepts one active cancellation request and maps `bKillTree` to UE's native process-tree termination option. |
 
 `FBertaProcessResult::Reason` is `Completed` when the process ended without an accepted cancellation, even when its exit code is non-zero. `Canceled` identifies explicit user or ownership teardown cancellation. `bHasExitCode` determines whether `ExitCode` is valid; canceled processes may expose a platform termination code. Duration is cached when the worker reaches its terminal path.
@@ -50,6 +51,8 @@ The implementation uses UE 5.8's `FProcessStartInfo` with RAII `FProcess`, `FInp
 
 Input is queued from the Game Thread and written by the process worker. BertaProcessBridge uses UE's byte pipe write after converting `FString` text to UTF-8 so `SendString` does not inherit the newline that UE 5.8's Win64 `WritePipe(FString)` adds. `SendLine` deliberately appends `LINE_TERMINATOR` itself.
 
+On Win64 the parent's end of the stdin pipe is non-blocking. When the pipe is full, the worker goes back to reading output and retries later, so a child that answers while it reads a large input does not deadlock. If the child closes its stdin, pending input is discarded and later sends return `false`. On other platforms the write can still block.
+
 Pending output is bounded. When its Game Thread delivery falls behind, the worker applies backpressure instead of silently dropping stdout/stderr; output already accepted remains ordered before `OnFinished`. Each Game Thread drain has a finite budget and continues on later ticks when needed. The design and its limits are explained in the [bounded I/O technical note](bounded-io.md).
 
 ## Ownership, ordering, and shutdown
@@ -58,7 +61,7 @@ Pending output is bounded. When its Game Thread delivery falls behind, the worke
 
 Native work happens on a private worker thread. Worker callbacks never touch reflected UObject state or Blueprint delegates. They append output and terminal records to one ordered queue; Game Thread drains preserve output-before-finish ordering and reject late events after the terminal transition. `OnFinished` is broadcast at most once.
 
-During `GameInstance` teardown the subsystem stops accepting launches, suppresses queued/user callbacks, terminates each remaining process tree from the teardown thread before waiting for its worker, and releases the RAII process and pipe resources. After launch, the parent's copy of the stdin read handle is closed; when the child terminates, a worker blocked in UE's synchronous pipe write can return. Detached processes are not supported and children are not intended to outlive their owner.
+During `GameInstance` teardown the subsystem stops accepting launches, suppresses queued/user callbacks, terminates each remaining process tree from the teardown thread before waiting for its worker, and releases the RAII process and pipe resources. After launch, the parent's copy of the stdin read handle is closed, so a write fails instead of waiting once the child terminates. Detached processes are not supported and children are not intended to outlive their owner.
 
 ## Examples
 
@@ -86,4 +89,4 @@ There is no synchronous Blueprint node, detached mode, process enumeration, exis
 
 The repository verifies `BertaDevKitHostEditor Win64 Development` compilation. Selected Win64 contracts have Automation Test coverage; broader runtime and packaged behavior remain manual verification work. No all-platform runtime support is claimed.
 
-The Win64 `BertaProcessBridge.Lifecycle.BlockedInputOwnerShutdown` Automation Test covers owner teardown with a child that does not read stdin. It passed in the [2026-09-28 validation run](../development/validation-2026-09-28.md). A child that reads stdin still needs a separate normal-delivery check. Automation Tests are compiled but are not executed by the build.
+The Win64 `BertaProcessBridge.Lifecycle.BlockedInputOwnerShutdown` Automation Test covers owner teardown with a child that does not read stdin. It passed in the [2026-09-28 validation run](../development/validation-2026-09-28.md). `BertaProcessBridge.Input.LargeEchoAndCloseInput` sends 512 KiB to a child that echoes while it reads, closes stdin, and checks that all output arrives and the child exits. Automation Tests are compiled but are not executed by the build.
