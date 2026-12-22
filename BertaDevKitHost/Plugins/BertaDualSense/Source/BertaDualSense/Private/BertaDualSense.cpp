@@ -39,11 +39,26 @@ namespace
 	constexpr Uint8 EnableRightTrigger = 0x04;
 	constexpr Uint8 EnableLeftTrigger = 0x08;
 	constexpr Uint8 EnableMicLight = 0x01;
-	const FName EdgeButtonKeys[NumEdgeButtons] = { FName(TEXT("BertaDualSense_Edge_RightPaddle")), FName(TEXT("BertaDualSense_Edge_LeftPaddle")), FName(TEXT("BertaDualSense_Edge_RightFn")), FName(TEXT("BertaDualSense_Edge_LeftFn")) };
+	const FName EdgeButtonKeys[NumEdgeButtons] = {
+		FName(TEXT("BertaDualSense_Edge_RightPaddle")),
+		FName(TEXT("BertaDualSense_Edge_LeftPaddle")),
+		FName(TEXT("BertaDualSense_Edge_RightFn")),
+		FName(TEXT("BertaDualSense_Edge_LeftFn"))
+	};
 	const FName Touchpad2XKey(TEXT("BertaDualSense_Touchpad2_X"));
 	const FName Touchpad2YKey(TEXT("BertaDualSense_Touchpad2_Y"));
 	const FName Touchpad2TouchedKey(TEXT("BertaDualSense_Touchpad2_Touched"));
-	struct FPS5EffectsState { Uint8 EnableBits1=0, EnableBits2=0, RumbleRight=0, RumbleLeft=0, HeadphoneVolume=0, SpeakerVolume=0, MicrophoneVolume=0, AudioEnableBits=0, MicLightMode=0, AudioMuteBits=0; Uint8 RightTrigger[TriggerEffectSize]={}; Uint8 LeftTrigger[TriggerEffectSize]={}; Uint8 Reserved1[6]={}; Uint8 EnableBits3=0; Uint8 Reserved2[2]={}; Uint8 LedAnimation=0, LedBrightness=0, PadLights=0, LedRed=0, LedGreen=0, LedBlue=0; };
+	struct FPS5EffectsState
+	{
+		Uint8 EnableBits1 = 0, EnableBits2 = 0, RumbleRight = 0, RumbleLeft = 0, HeadphoneVolume = 0, SpeakerVolume = 0,
+			MicrophoneVolume = 0, AudioEnableBits = 0, MicLightMode = 0, AudioMuteBits = 0;
+		Uint8 RightTrigger[TriggerEffectSize] = {};
+		Uint8 LeftTrigger[TriggerEffectSize] = {};
+		Uint8 Reserved1[6] = {};
+		Uint8 EnableBits3 = 0;
+		Uint8 Reserved2[2] = {};
+		Uint8 LedAnimation = 0, LedBrightness = 0, PadLights = 0, LedRed = 0, LedGreen = 0, LedBlue = 0;
+	};
 	static_assert(sizeof(FPS5EffectsState) == 47);
 
 	const FGamepadKeyNames::Type GamepadButtonKeys[NumGamepadButtons] =
@@ -275,7 +290,14 @@ class FBertaDualSenseInputDevice final : public IInputDevice
 					if (!UnavailableIdentityLogged.Contains(InstanceId))
 					{
 						UnavailableIdentityLogged.Add(InstanceId);
-						UE_LOG(LogBertaDualSense, Warning, TEXT("Ignoring SDL gamepad %u because VID/PID is unavailable (VID=%04X PID=%04X, Name='%s')."), InstanceId, VendorId, ProductId, *ToUnrealString(SDL_GetGamepadNameForID(InstanceId)));
+						UE_LOG(
+							LogBertaDualSense,
+							Warning,
+							TEXT("Ignoring SDL gamepad %u because VID/PID is unavailable (VID=%04X PID=%04X, Name='%s')."),
+							InstanceId,
+							VendorId,
+							ProductId,
+							*ToUnrealString(SDL_GetGamepadNameForID(InstanceId)));
 					}
 					continue;
 				}
@@ -292,6 +314,7 @@ class FBertaDualSenseInputDevice final : public IInputDevice
 			OpenRetries.RemoveNoLongerPresent(PresentGamepads);
 			RemoveNoLongerPresent(UnavailableIdentityLogged, PresentGamepads);
 		}
+
 		virtual void SendControllerEvents() override
 		{
 			if (bShutdown)
@@ -353,8 +376,26 @@ class FBertaDualSenseInputDevice final : public IInputDevice
 			}
 		}
 
-		virtual void SetLightColor(int32 ControllerId, FColor Color) override { ForEachControllerDevice(ControllerId, [&Color](FConnectedDualSense& Device){ SetLight(Device, Color); }); }
-		virtual void ResetLightColor(int32 ControllerId) override { ForEachControllerDevice(ControllerId, [](FConnectedDualSense& Device){ SetLight(Device, FColor::Black); }); }
+		virtual void SetLightColor(int32 ControllerId, FColor Color) override
+		{
+			ForEachControllerDevice(
+				ControllerId,
+				[&Color](FConnectedDualSense& Device)
+				{
+					SetLight(Device, Color);
+				});
+		}
+
+		virtual void ResetLightColor(int32 ControllerId) override
+		{
+			ForEachControllerDevice(
+				ControllerId,
+				[](FConnectedDualSense& Device)
+				{
+					SetLight(Device, FColor::Black);
+				});
+		}
+
 		virtual void SetDeviceProperty(int32 ControllerId, const FInputDeviceProperty* Property) override
 		{
 			if (!Property)
@@ -377,14 +418,74 @@ class FBertaDualSenseInputDevice final : public IInputDevice
 				SetTriggerProperty(Device, *Property);
 			});
 		}
-		void SetMicrophoneLed(int32 ControllerId, bool bOn) { ForEachControllerDevice(ControllerId, [bOn](FConnectedDualSense& Device){ Device.bMicrophoneLedOn=bOn; SendPs5Effects(Device,false,false,true); }); }
-		void AppendConnectedDevices(TArray<FBertaDualSenseDeviceInfo>& Out, const FPlatformUserId User = PLATFORMUSERID_NONE) const { for(const TPair<SDL_JoystickID,FConnectedDualSense>& Pair:ConnectedDevices)if(!User.IsValid()||Pair.Value.PlatformUserId==User){ FBertaDualSenseDeviceInfo Info; BuildDeviceInfo(Pair.Value,Info); Out.Add(MoveTemp(Info)); } }
-		TArray<FBertaDualSenseDeviceInfo> GetConnectedDevicesForControllerId(int32 ControllerId) const { TArray<FBertaDualSenseDeviceInfo> Out; const FPlatformUserId User=GetPlatformUserForControllerId(ControllerId);if(User.IsValid())AppendConnectedDevices(Out,User);return Out; }
-		bool GetDeviceInfo(const FBertaDualSenseDeviceHandle& Handle, FBertaDualSenseDeviceInfo& Out) const { if(const FConnectedDualSense* D=FindDevice(Handle)){BuildDeviceInfo(*D,Out);return true;} Out={};return false; }
-		bool IsDeviceConnected(const FBertaDualSenseDeviceHandle& Handle) const { return FindDevice(Handle)!=nullptr; }
-		bool SetLightColorForDevice(const FBertaDualSenseDeviceHandle& Handle,FColor Color) { if(FConnectedDualSense* D=FindDevice(Handle))return SetLight(*D,Color);return false; }
-		bool ResetLightColorForDevice(const FBertaDualSenseDeviceHandle& Handle) { return SetLightColorForDevice(Handle,FColor::Black); }
-		bool SetMicrophoneLedForDevice(const FBertaDualSenseDeviceHandle& Handle,bool bOn) { if(FConnectedDualSense* D=FindDevice(Handle)){D->bMicrophoneLedOn=bOn;return SendPs5Effects(*D,false,false,true);}return false; }
+
+		void SetMicrophoneLed(int32 ControllerId, bool bOn)
+		{
+			ForEachControllerDevice(
+				ControllerId,
+				[bOn](FConnectedDualSense& Device)
+				{
+					Device.bMicrophoneLedOn = bOn;
+					SendPs5Effects(Device, false, false, true);
+				});
+		}
+
+		void AppendConnectedDevices(TArray<FBertaDualSenseDeviceInfo>& Out, const FPlatformUserId User = PLATFORMUSERID_NONE) const
+		{
+			for (const TPair<SDL_JoystickID, FConnectedDualSense>& Pair : ConnectedDevices)
+			{
+				if (!User.IsValid() || Pair.Value.PlatformUserId == User)
+				{
+					FBertaDualSenseDeviceInfo Info;
+					BuildDeviceInfo(Pair.Value, Info);
+					Out.Add(MoveTemp(Info));
+				}
+			}
+		}
+
+		TArray<FBertaDualSenseDeviceInfo> GetConnectedDevicesForControllerId(int32 ControllerId) const
+		{
+			TArray<FBertaDualSenseDeviceInfo> Out;
+			const FPlatformUserId User = GetPlatformUserForControllerId(ControllerId);
+			if (User.IsValid())
+			{
+				AppendConnectedDevices(Out, User);
+			}
+			return Out;
+		}
+
+		bool GetDeviceInfo(const FBertaDualSenseDeviceHandle& Handle, FBertaDualSenseDeviceInfo& Out) const
+		{
+			if (const FConnectedDualSense* D = FindDevice(Handle))
+			{
+				BuildDeviceInfo(*D, Out);
+				return true;
+			}
+			Out = {};
+			return false;
+		}
+
+		bool IsDeviceConnected(const FBertaDualSenseDeviceHandle& Handle) const { return FindDevice(Handle) != nullptr; }
+		bool SetLightColorForDevice(const FBertaDualSenseDeviceHandle& Handle, FColor Color)
+		{
+			if (FConnectedDualSense* D = FindDevice(Handle))
+			{
+				return SetLight(*D, Color);
+			}
+			return false;
+		}
+
+		bool ResetLightColorForDevice(const FBertaDualSenseDeviceHandle& Handle) { return SetLightColorForDevice(Handle, FColor::Black); }
+		bool SetMicrophoneLedForDevice(const FBertaDualSenseDeviceHandle& Handle, bool bOn)
+		{
+			if (FConnectedDualSense* D = FindDevice(Handle))
+			{
+				D->bMicrophoneLedOn = bOn;
+				return SendPs5Effects(*D, false, false, true);
+			}
+			return false;
+		}
+
 		virtual bool SupportsForceFeedback(int32 ControllerId) override
 		{
 			const FPlatformUserId PlatformUserId = GetPlatformUserForControllerId(ControllerId);
@@ -442,7 +543,12 @@ class FBertaDualSenseInputDevice final : public IInputDevice
 				if (!ConnectedDevice.bRumbleFailureLogged)
 				{
 					ConnectedDevice.bRumbleFailureLogged = true;
-					UE_LOG(LogBertaDualSense, Warning, TEXT("SDL_RumbleGamepad failed for InputDeviceId %d: %s"), ConnectedDevice.InputDeviceId.GetId(), UTF8_TO_TCHAR(SDL_GetError()));
+					UE_LOG(
+						LogBertaDualSense,
+						Warning,
+						TEXT("SDL_RumbleGamepad failed for InputDeviceId %d: %s"),
+						ConnectedDevice.InputDeviceId.GetId(),
+						UTF8_TO_TCHAR(SDL_GetError()));
 				}
 			}
 			else
@@ -450,19 +556,248 @@ class FBertaDualSenseInputDevice final : public IInputDevice
 				ConnectedDevice.bRumbleFailureLogged = false;
 			}
 		}
-		template<typename TFunction> void ForEachControllerDevice(int32 ControllerId, TFunction&& Function) { const FPlatformUserId User=GetPlatformUserForControllerId(ControllerId); if(!User.IsValid())return; for(TPair<SDL_JoystickID,FConnectedDualSense>& Pair:ConnectedDevices)if(Pair.Value.PlatformUserId==User)Function(Pair.Value); }
-		FConnectedDualSense* FindDevice(const FBertaDualSenseDeviceHandle& Handle) { for(TPair<SDL_JoystickID,FConnectedDualSense>& Pair:ConnectedDevices)if(Pair.Value.InputDeviceId.GetId()==Handle.DeviceId)return &Pair.Value;return nullptr; }
-		const FConnectedDualSense* FindDevice(const FBertaDualSenseDeviceHandle& Handle) const { for(const TPair<SDL_JoystickID,FConnectedDualSense>& Pair:ConnectedDevices)if(Pair.Value.InputDeviceId.GetId()==Handle.DeviceId)return &Pair.Value;return nullptr; }
-		static EBertaDualSenseConnectionType ToConnection(const SDL_JoystickConnectionState S){return S==SDL_JOYSTICK_CONNECTION_WIRED?EBertaDualSenseConnectionType::Wired:S==SDL_JOYSTICK_CONNECTION_WIRELESS?EBertaDualSenseConnectionType::Wireless:EBertaDualSenseConnectionType::Unknown;}
-		static EBertaDualSensePowerState ToPower(const SDL_PowerState S){switch(S){case SDL_POWERSTATE_ON_BATTERY:return EBertaDualSensePowerState::OnBattery;case SDL_POWERSTATE_NO_BATTERY:return EBertaDualSensePowerState::NoBattery;case SDL_POWERSTATE_CHARGING:return EBertaDualSensePowerState::Charging;case SDL_POWERSTATE_CHARGED:return EBertaDualSensePowerState::Charged;default:return EBertaDualSensePowerState::Unknown;}}
-		static void BuildDeviceInfo(const FConnectedDualSense& D,FBertaDualSenseDeviceInfo& O){O={};O.Device.DeviceId=D.InputDeviceId.GetId();O.Model=D.ProductId==DualSenseEdgeProductId?EBertaDualSenseModel::DualSenseEdge:EBertaDualSenseModel::DualSense;O.ConnectionType=ToConnection(SDL_GetGamepadConnectionState(D.Gamepad));int Percent=-1;O.PowerState=ToPower(SDL_GetGamepadPowerInfo(D.Gamepad,&Percent));O.BatteryPercent=Percent>=0&&Percent<=100?Percent:-1;O.FirmwareVersion=SDL_GetGamepadFirmwareVersion(D.Gamepad);O.SerialNumber=ToUnrealString(SDL_GetGamepadSerial(D.Gamepad));O.Name=ToUnrealString(SDL_GetGamepadName(D.Gamepad));O.ProductId=D.ProductId;O.bSupportsRumble=D.bSupportsRumble;O.bSupportsRgbLed=D.bSupportsRgbLed;O.bSupportsPlayerLed=D.bSupportsPlayerLed;O.bHasTouchpad=D.bHasTouchpad;O.bSupportsAccelerometer=D.bSupportsAccelerometer;O.bSupportsGyroscope=D.bSupportsGyroscope;}
-		static bool SetLight(FConnectedDualSense& Device,FColor Color) { if(!Device.bSupportsRgbLed)return false; if(SDL_SetGamepadLED(Device.Gamepad,Color.R,Color.G,Color.B))return true; UE_LOG(LogBertaDualSense,Warning,TEXT("SDL_SetGamepadLED failed for InputDeviceId %d: %s"),Device.InputDeviceId.GetId(),UTF8_TO_TCHAR(SDL_GetError()));return false; }
-		static void ClearTrigger(Uint8 (&E)[TriggerEffectSize]) { FMemory::Memzero(E);E[0]=0x05; }
-		static void FeedbackTrigger(Uint8 (&E)[TriggerEffectSize],int32 Position,int32 Strength) { FMemory::Memzero(E);E[0]=0x01;E[1]=static_cast<Uint8>(FMath::Clamp(Position,0,255));E[2]=static_cast<Uint8>(FMath::Clamp(Strength,0,255)); }
-		static void VibrationTrigger(Uint8 (&E)[TriggerEffectSize],int32 Position,int32 Frequency,int32 Strength) { FMemory::Memzero(E);E[0]=0x06;E[1]=static_cast<Uint8>(FMath::Clamp(Position,0,255));E[2]=static_cast<Uint8>(FMath::Clamp(Strength,0,255));E[3]=static_cast<Uint8>(FMath::Clamp(Frequency,0,255)); }
-		static void ResistanceTrigger(Uint8 (&E)[TriggerEffectSize],int32 StartPosition,int32 StartStrength,int32 EndStrength) { FeedbackTrigger(E, StartPosition, (FMath::Clamp(StartStrength,0,255) + FMath::Clamp(EndStrength,0,255)) / 2); }
-		static bool SendPs5Effects(FConnectedDualSense& D,bool L,bool R,bool M) { FPS5EffectsState E; if(R){E.EnableBits1|=EnableRightTrigger;FMemory::Memcpy(E.RightTrigger,D.RightTriggerEffect,TriggerEffectSize);}if(L){E.EnableBits1|=EnableLeftTrigger;FMemory::Memcpy(E.LeftTrigger,D.LeftTriggerEffect,TriggerEffectSize);}if(M){E.EnableBits2|=EnableMicLight;E.MicLightMode=D.bMicrophoneLedOn?1:0;}if(SDL_SendGamepadEffect(D.Gamepad,&E,sizeof(E))){D.bAdvancedOutputFailureLogged=false;return true;}if(!D.bAdvancedOutputFailureLogged){D.bAdvancedOutputFailureLogged=true;UE_LOG(LogBertaDualSense,Warning,TEXT("SDL_SendGamepadEffect failed for InputDeviceId %d: %s"),D.InputDeviceId.GetId(),UTF8_TO_TCHAR(SDL_GetError()));}return false;}
-		static void SetTriggerProperty(FConnectedDualSense& D,const FInputDeviceProperty& P) { bool L=false,R=false; if(P.Name==FInputDeviceTriggerResetProperty::PropertyName()){const auto& V=static_cast<const FInputDeviceTriggerResetProperty&>(P);L=EnumHasAnyFlags(V.AffectedTriggers,EInputDeviceTriggerMask::Left);R=EnumHasAnyFlags(V.AffectedTriggers,EInputDeviceTriggerMask::Right);if(L){ClearTrigger(D.LeftTriggerEffect);D.bLeftTriggerEffectActive=false;}if(R){ClearTrigger(D.RightTriggerEffect);D.bRightTriggerEffectActive=false;}}else if(P.Name==FInputDeviceTriggerFeedbackProperty::PropertyName()){const auto& V=static_cast<const FInputDeviceTriggerFeedbackProperty&>(P);L=EnumHasAnyFlags(V.AffectedTriggers,EInputDeviceTriggerMask::Left);R=EnumHasAnyFlags(V.AffectedTriggers,EInputDeviceTriggerMask::Right);if(L){FeedbackTrigger(D.LeftTriggerEffect,V.Position,V.Strengh);D.bLeftTriggerEffectActive=true;}if(R){FeedbackTrigger(D.RightTriggerEffect,V.Position,V.Strengh);D.bRightTriggerEffectActive=true;}}else if(P.Name==FInputDeviceTriggerResistanceProperty::PropertyName()){const auto& V=static_cast<const FInputDeviceTriggerResistanceProperty&>(P);L=EnumHasAnyFlags(V.AffectedTriggers,EInputDeviceTriggerMask::Left);R=EnumHasAnyFlags(V.AffectedTriggers,EInputDeviceTriggerMask::Right);if(L){ResistanceTrigger(D.LeftTriggerEffect,V.StartPosition,V.StartStrengh,V.EndStrengh);D.bLeftTriggerEffectActive=true;}if(R){ResistanceTrigger(D.RightTriggerEffect,V.StartPosition,V.StartStrengh,V.EndStrengh);D.bRightTriggerEffectActive=true;}}else if(P.Name==FInputDeviceTriggerVibrationProperty::PropertyName()){const auto& V=static_cast<const FInputDeviceTriggerVibrationProperty&>(P);L=EnumHasAnyFlags(V.AffectedTriggers,EInputDeviceTriggerMask::Left);R=EnumHasAnyFlags(V.AffectedTriggers,EInputDeviceTriggerMask::Right);if(L){VibrationTrigger(D.LeftTriggerEffect,V.TriggerPosition,V.VibrationFrequency,V.VibrationAmplitude);D.bLeftTriggerEffectActive=true;}if(R){VibrationTrigger(D.RightTriggerEffect,V.TriggerPosition,V.VibrationFrequency,V.VibrationAmplitude);D.bRightTriggerEffectActive=true;}}if(L||R)SendPs5Effects(D,L,R,false); }
+
+		template <typename TFunction> void ForEachControllerDevice(int32 ControllerId, TFunction&& Function)
+		{
+			const FPlatformUserId User = GetPlatformUserForControllerId(ControllerId);
+			if (!User.IsValid())
+			{
+				return;
+			}
+			for (TPair<SDL_JoystickID, FConnectedDualSense>& Pair : ConnectedDevices)
+			{
+				if (Pair.Value.PlatformUserId == User)
+				{
+					Function(Pair.Value);
+				}
+			}
+		}
+
+		FConnectedDualSense* FindDevice(const FBertaDualSenseDeviceHandle& Handle)
+		{
+			for (TPair<SDL_JoystickID, FConnectedDualSense>& Pair : ConnectedDevices)
+			{
+				if (Pair.Value.InputDeviceId.GetId() == Handle.DeviceId)
+				{
+					return &Pair.Value;
+				}
+			}
+			return nullptr;
+		}
+
+		const FConnectedDualSense* FindDevice(const FBertaDualSenseDeviceHandle& Handle) const
+		{
+			for (const TPair<SDL_JoystickID, FConnectedDualSense>& Pair : ConnectedDevices)
+			{
+				if (Pair.Value.InputDeviceId.GetId() == Handle.DeviceId)
+				{
+					return &Pair.Value;
+				}
+			}
+			return nullptr;
+		}
+
+		static EBertaDualSenseConnectionType ToConnection(const SDL_JoystickConnectionState S)
+		{
+			return S == SDL_JOYSTICK_CONNECTION_WIRED
+				? EBertaDualSenseConnectionType::Wired
+				: S == SDL_JOYSTICK_CONNECTION_WIRELESS ? EBertaDualSenseConnectionType::Wireless : EBertaDualSenseConnectionType::Unknown;
+		}
+
+		static EBertaDualSensePowerState ToPower(const SDL_PowerState S)
+		{
+			switch (S)
+			{
+			case SDL_POWERSTATE_ON_BATTERY:
+				return EBertaDualSensePowerState::OnBattery;
+			case SDL_POWERSTATE_NO_BATTERY:
+				return EBertaDualSensePowerState::NoBattery;
+			case SDL_POWERSTATE_CHARGING:
+				return EBertaDualSensePowerState::Charging;
+			case SDL_POWERSTATE_CHARGED:
+				return EBertaDualSensePowerState::Charged;
+			default:
+				return EBertaDualSensePowerState::Unknown;
+			}
+		}
+
+		static void BuildDeviceInfo(const FConnectedDualSense& D, FBertaDualSenseDeviceInfo& O)
+		{
+			O = {};
+			O.Device.DeviceId = D.InputDeviceId.GetId();
+			O.Model = D.ProductId == DualSenseEdgeProductId ? EBertaDualSenseModel::DualSenseEdge : EBertaDualSenseModel::DualSense;
+			O.ConnectionType = ToConnection(SDL_GetGamepadConnectionState(D.Gamepad));
+			int Percent = -1;
+			O.PowerState = ToPower(SDL_GetGamepadPowerInfo(D.Gamepad, &Percent));
+			O.BatteryPercent = Percent >= 0 && Percent <= 100 ? Percent : -1;
+			O.FirmwareVersion = SDL_GetGamepadFirmwareVersion(D.Gamepad);
+			O.SerialNumber = ToUnrealString(SDL_GetGamepadSerial(D.Gamepad));
+			O.Name = ToUnrealString(SDL_GetGamepadName(D.Gamepad));
+			O.ProductId = D.ProductId;
+			O.bSupportsRumble = D.bSupportsRumble;
+			O.bSupportsRgbLed = D.bSupportsRgbLed;
+			O.bSupportsPlayerLed = D.bSupportsPlayerLed;
+			O.bHasTouchpad = D.bHasTouchpad;
+			O.bSupportsAccelerometer = D.bSupportsAccelerometer;
+			O.bSupportsGyroscope = D.bSupportsGyroscope;
+		}
+
+		static bool SetLight(FConnectedDualSense& Device, FColor Color)
+		{
+			if (!Device.bSupportsRgbLed)
+			{
+				return false;
+			}
+			if (SDL_SetGamepadLED(Device.Gamepad, Color.R, Color.G, Color.B))
+			{
+				return true;
+			}
+			UE_LOG(
+				LogBertaDualSense,
+				Warning,
+				TEXT("SDL_SetGamepadLED failed for InputDeviceId %d: %s"),
+				Device.InputDeviceId.GetId(),
+				UTF8_TO_TCHAR(SDL_GetError()));
+			return false;
+		}
+
+		static void ClearTrigger(Uint8 (&E)[TriggerEffectSize])
+		{
+			FMemory::Memzero(E);
+			E[0] = 0x05;
+		}
+
+		static void FeedbackTrigger(Uint8 (&E)[TriggerEffectSize], int32 Position, int32 Strength)
+		{
+			FMemory::Memzero(E);
+			E[0] = 0x01;
+			E[1] = static_cast<Uint8>(FMath::Clamp(Position, 0, 255));
+			E[2] = static_cast<Uint8>(FMath::Clamp(Strength, 0, 255));
+		}
+
+		static void VibrationTrigger(Uint8 (&E)[TriggerEffectSize], int32 Position, int32 Frequency, int32 Strength)
+		{
+			FMemory::Memzero(E);
+			E[0] = 0x06;
+			E[1] = static_cast<Uint8>(FMath::Clamp(Position, 0, 255));
+			E[2] = static_cast<Uint8>(FMath::Clamp(Strength, 0, 255));
+			E[3] = static_cast<Uint8>(FMath::Clamp(Frequency, 0, 255));
+		}
+
+		static void ResistanceTrigger(Uint8 (&E)[TriggerEffectSize], int32 StartPosition, int32 StartStrength, int32 EndStrength)
+		{
+			FeedbackTrigger(E, StartPosition, (FMath::Clamp(StartStrength, 0, 255) + FMath::Clamp(EndStrength, 0, 255)) / 2);
+		}
+
+		static bool SendPs5Effects(FConnectedDualSense& D, bool L, bool R, bool M)
+		{
+			FPS5EffectsState E;
+			if (R)
+			{
+				E.EnableBits1 |= EnableRightTrigger;
+				FMemory::Memcpy(E.RightTrigger, D.RightTriggerEffect, TriggerEffectSize);
+			}
+			if (L)
+			{
+				E.EnableBits1 |= EnableLeftTrigger;
+				FMemory::Memcpy(E.LeftTrigger, D.LeftTriggerEffect, TriggerEffectSize);
+			}
+			if (M)
+			{
+				E.EnableBits2 |= EnableMicLight;
+				E.MicLightMode = D.bMicrophoneLedOn ? 1 : 0;
+			}
+			if (SDL_SendGamepadEffect(D.Gamepad, &E, sizeof(E)))
+			{
+				D.bAdvancedOutputFailureLogged = false;
+				return true;
+			}
+			if (!D.bAdvancedOutputFailureLogged)
+			{
+				D.bAdvancedOutputFailureLogged = true;
+				UE_LOG(
+					LogBertaDualSense,
+					Warning,
+					TEXT("SDL_SendGamepadEffect failed for InputDeviceId %d: %s"),
+					D.InputDeviceId.GetId(),
+					UTF8_TO_TCHAR(SDL_GetError()));
+			}
+			return false;
+		}
+
+		static void SetTriggerProperty(FConnectedDualSense& D, const FInputDeviceProperty& P)
+		{
+			bool L = false, R = false;
+			if (P.Name == FInputDeviceTriggerResetProperty::PropertyName())
+			{
+				const auto& V = static_cast<const FInputDeviceTriggerResetProperty&>(P);
+				L = EnumHasAnyFlags(V.AffectedTriggers, EInputDeviceTriggerMask::Left);
+				R = EnumHasAnyFlags(V.AffectedTriggers, EInputDeviceTriggerMask::Right);
+				if (L)
+				{
+					ClearTrigger(D.LeftTriggerEffect);
+					D.bLeftTriggerEffectActive = false;
+				}
+				if (R)
+				{
+					ClearTrigger(D.RightTriggerEffect);
+					D.bRightTriggerEffectActive = false;
+				}
+			}
+			else if (P.Name == FInputDeviceTriggerFeedbackProperty::PropertyName())
+			{
+				const auto& V = static_cast<const FInputDeviceTriggerFeedbackProperty&>(P);
+				L = EnumHasAnyFlags(V.AffectedTriggers, EInputDeviceTriggerMask::Left);
+				R = EnumHasAnyFlags(V.AffectedTriggers, EInputDeviceTriggerMask::Right);
+				if (L)
+				{
+					FeedbackTrigger(D.LeftTriggerEffect, V.Position, V.Strengh);
+					D.bLeftTriggerEffectActive = true;
+				}
+				if (R)
+				{
+					FeedbackTrigger(D.RightTriggerEffect, V.Position, V.Strengh);
+					D.bRightTriggerEffectActive = true;
+				}
+			}
+			else if (P.Name == FInputDeviceTriggerResistanceProperty::PropertyName())
+			{
+				const auto& V = static_cast<const FInputDeviceTriggerResistanceProperty&>(P);
+				L = EnumHasAnyFlags(V.AffectedTriggers, EInputDeviceTriggerMask::Left);
+				R = EnumHasAnyFlags(V.AffectedTriggers, EInputDeviceTriggerMask::Right);
+				if (L)
+				{
+					ResistanceTrigger(D.LeftTriggerEffect, V.StartPosition, V.StartStrengh, V.EndStrengh);
+					D.bLeftTriggerEffectActive = true;
+				}
+				if (R)
+				{
+					ResistanceTrigger(D.RightTriggerEffect, V.StartPosition, V.StartStrengh, V.EndStrengh);
+					D.bRightTriggerEffectActive = true;
+				}
+			}
+			else if (P.Name == FInputDeviceTriggerVibrationProperty::PropertyName())
+			{
+				const auto& V = static_cast<const FInputDeviceTriggerVibrationProperty&>(P);
+				L = EnumHasAnyFlags(V.AffectedTriggers, EInputDeviceTriggerMask::Left);
+				R = EnumHasAnyFlags(V.AffectedTriggers, EInputDeviceTriggerMask::Right);
+				if (L)
+				{
+					VibrationTrigger(D.LeftTriggerEffect, V.TriggerPosition, V.VibrationFrequency, V.VibrationAmplitude);
+					D.bLeftTriggerEffectActive = true;
+				}
+				if (R)
+				{
+					VibrationTrigger(D.RightTriggerEffect, V.TriggerPosition, V.VibrationFrequency, V.VibrationAmplitude);
+					D.bRightTriggerEffectActive = true;
+				}
+			}
+			if (L || R)
+			{
+				SendPs5Effects(D, L, R, false);
+			}
+		}
+
 		void SendControllerEvents(FConnectedDualSense& ConnectedDevice)
 		{
 			bool CurrentButtonStates[NumGamepadButtons] = { false };
@@ -506,8 +841,20 @@ class FBertaDualSenseInputDevice final : public IInputDevice
 			SendAnalog(ConnectedDevice, FGamepadKeyNames::LeftAnalogY, LeftY, -NormalizeSignedAxis(LeftY), ConnectedDevice.LeftYAnalog, LeftStickDeadZone);
 			SendAnalog(ConnectedDevice, FGamepadKeyNames::RightAnalogX, RightX, NormalizeSignedAxis(RightX), ConnectedDevice.RightXAnalog, RightStickDeadZone);
 			SendAnalog(ConnectedDevice, FGamepadKeyNames::RightAnalogY, RightY, -NormalizeSignedAxis(RightY), ConnectedDevice.RightYAnalog, RightStickDeadZone);
-			SendAnalog(ConnectedDevice, FGamepadKeyNames::LeftTriggerAnalog, LeftTrigger, NormalizeTriggerAxis(LeftTrigger), ConnectedDevice.LeftTriggerAnalog, TriggerThreshold * 32767.0f);
-			SendAnalog(ConnectedDevice, FGamepadKeyNames::RightTriggerAnalog, RightTrigger, NormalizeTriggerAxis(RightTrigger), ConnectedDevice.RightTriggerAnalog, TriggerThreshold * 32767.0f);
+			SendAnalog(
+				ConnectedDevice,
+				FGamepadKeyNames::LeftTriggerAnalog,
+				LeftTrigger,
+				NormalizeTriggerAxis(LeftTrigger),
+				ConnectedDevice.LeftTriggerAnalog,
+				TriggerThreshold * 32767.0f);
+			SendAnalog(
+				ConnectedDevice,
+				FGamepadKeyNames::RightTriggerAnalog,
+				RightTrigger,
+				NormalizeTriggerAxis(RightTrigger),
+				ConnectedDevice.RightTriggerAnalog,
+				TriggerThreshold * 32767.0f);
 			SendTouchpadEvents(ConnectedDevice);
 			SendSensors(ConnectedDevice);
 			SendEdgeButtons(ConnectedDevice);
@@ -537,9 +884,83 @@ class FBertaDualSenseInputDevice final : public IInputDevice
 			}
 		}
 
-		void SendSensors(FConnectedDualSense& D) { if(!D.bAccelerometerEnabled&&!D.bGyroscopeEnabled)return;float A[3]={},G[3]={};const bool AO=!D.bAccelerometerEnabled||SDL_GetGamepadSensorData(D.Gamepad,SDL_SENSOR_ACCEL,A,3);const bool GO=!D.bGyroscopeEnabled||SDL_GetGamepadSensorData(D.Gamepad,SDL_SENSOR_GYRO,G,3);if(!AO||!GO){if(!D.bSensorFailureLogged){D.bSensorFailureLogged=true;UE_LOG(LogBertaDualSense,Warning,TEXT("SDL sensor poll failed for InputDeviceId %d: %s"),D.InputDeviceId.GetId(),UTF8_TO_TCHAR(SDL_GetError()));}return;}D.bSensorFailureLogged=false;MessageHandler->OnMotionDetected(FVector::ZeroVector,D.bGyroscopeEnabled?FVector(G[0],G[1],G[2]):FVector::ZeroVector,D.bAccelerometerEnabled?FVector(A[0],A[1],A[2])/9.80665f:FVector::ZeroVector,FVector::ZeroVector,D.PlatformUserId,D.InputDeviceId);}
-		void SendEdgeButtons(FConnectedDualSense& D) { if(D.ProductId!=DualSenseEdgeProductId)return;const SDL_GamepadButton B[NumEdgeButtons]={SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1,SDL_GAMEPAD_BUTTON_LEFT_PADDLE1,SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2,SDL_GAMEPAD_BUTTON_LEFT_PADDLE2};const double T=FPlatformTime::Seconds();for(int32 I=0;I<NumEdgeButtons;++I){const bool Down=SDL_GetGamepadButton(D.Gamepad,B[I]);if(Down!=D.EdgeButtonStates[I]){if(Down){MessageHandler->OnControllerButtonPressed(EdgeButtonKeys[I],D.PlatformUserId,D.InputDeviceId,false);D.EdgeNextRepeatTime[I]=T+InitialButtonRepeatDelay;}else MessageHandler->OnControllerButtonReleased(EdgeButtonKeys[I],D.PlatformUserId,D.InputDeviceId,false);}else if(Down&&D.EdgeNextRepeatTime[I]<=T){MessageHandler->OnControllerButtonPressed(EdgeButtonKeys[I],D.PlatformUserId,D.InputDeviceId,true);D.EdgeNextRepeatTime[I]=T+ButtonRepeatDelay;}D.EdgeButtonStates[I]=Down;}}
-		void SendAnalog(const FConnectedDualSense& ConnectedDevice, const FGamepadKeyNames::Type Key, const Sint16 NewRawValue, const float NewNormalizedValue, Sint16& PreviousRawValue, const float HeldThreshold)
+		void SendSensors(FConnectedDualSense& D)
+		{
+			if (!D.bAccelerometerEnabled && !D.bGyroscopeEnabled)
+			{
+				return;
+			}
+			float A[3] = {}, G[3] = {};
+			const bool AO = !D.bAccelerometerEnabled || SDL_GetGamepadSensorData(D.Gamepad, SDL_SENSOR_ACCEL, A, 3);
+			const bool GO = !D.bGyroscopeEnabled || SDL_GetGamepadSensorData(D.Gamepad, SDL_SENSOR_GYRO, G, 3);
+			if (!AO || !GO)
+			{
+				if (!D.bSensorFailureLogged)
+				{
+					D.bSensorFailureLogged = true;
+					UE_LOG(
+						LogBertaDualSense,
+						Warning,
+						TEXT("SDL sensor poll failed for InputDeviceId %d: %s"),
+						D.InputDeviceId.GetId(),
+						UTF8_TO_TCHAR(SDL_GetError()));
+				}
+				return;
+			}
+			D.bSensorFailureLogged = false;
+			MessageHandler->OnMotionDetected(
+				FVector::ZeroVector,
+				D.bGyroscopeEnabled ? FVector(G[0], G[1], G[2]) : FVector::ZeroVector,
+				D.bAccelerometerEnabled ? FVector(A[0], A[1], A[2]) / 9.80665f : FVector::ZeroVector,
+				FVector::ZeroVector,
+				D.PlatformUserId,
+				D.InputDeviceId);
+		}
+
+		void SendEdgeButtons(FConnectedDualSense& D)
+		{
+			if (D.ProductId != DualSenseEdgeProductId)
+			{
+				return;
+			}
+			const SDL_GamepadButton B[NumEdgeButtons] = {
+				SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1,
+				SDL_GAMEPAD_BUTTON_LEFT_PADDLE1,
+				SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2,
+				SDL_GAMEPAD_BUTTON_LEFT_PADDLE2
+			};
+			const double T = FPlatformTime::Seconds();
+			for (int32 I = 0; I < NumEdgeButtons; ++I)
+			{
+				const bool Down = SDL_GetGamepadButton(D.Gamepad, B[I]);
+				if (Down != D.EdgeButtonStates[I])
+				{
+					if (Down)
+					{
+						MessageHandler->OnControllerButtonPressed(EdgeButtonKeys[I], D.PlatformUserId, D.InputDeviceId, false);
+						D.EdgeNextRepeatTime[I] = T + InitialButtonRepeatDelay;
+					}
+					else
+					{
+						MessageHandler->OnControllerButtonReleased(EdgeButtonKeys[I], D.PlatformUserId, D.InputDeviceId, false);
+					}
+				}
+				else if (Down && D.EdgeNextRepeatTime[I] <= T)
+				{
+					MessageHandler->OnControllerButtonPressed(EdgeButtonKeys[I], D.PlatformUserId, D.InputDeviceId, true);
+					D.EdgeNextRepeatTime[I] = T + ButtonRepeatDelay;
+				}
+				D.EdgeButtonStates[I] = Down;
+			}
+		}
+
+		void SendAnalog(
+			const FConnectedDualSense& ConnectedDevice,
+			const FGamepadKeyNames::Type Key,
+			const Sint16 NewRawValue,
+			const float NewNormalizedValue,
+			Sint16& PreviousRawValue,
+			const float HeldThreshold)
 		{
 			if (PreviousRawValue != NewRawValue || FMath::Abs(static_cast<int32>(NewRawValue)) > HeldThreshold)
 			{
@@ -555,18 +976,35 @@ class FBertaDualSenseInputDevice final : public IInputDevice
 				return;
 			}
 
-			struct FTouchpadFingerState { bool bDown; float X; float Y; };
+			struct FTouchpadFingerState
+			{
+				bool bDown;
+				float X;
+				float Y;
+			};
 			TArray<FTouchpadFingerState, TInlineAllocator<2>> Fingers;
 			Fingers.SetNum(ConnectedDevice.TouchpadFingerCount);
 			for (int32 FingerIndex = 0; FingerIndex < ConnectedDevice.TouchpadFingerCount; ++FingerIndex)
 			{
 				float Pressure = 0.0f;
-				if (!SDL_GetGamepadTouchpadFinger(ConnectedDevice.Gamepad, 0, FingerIndex, &Fingers[FingerIndex].bDown, &Fingers[FingerIndex].X, &Fingers[FingerIndex].Y, &Pressure))
+				if (!SDL_GetGamepadTouchpadFinger(
+						ConnectedDevice.Gamepad,
+						0,
+						FingerIndex,
+						&Fingers[FingerIndex].bDown,
+						&Fingers[FingerIndex].X,
+						&Fingers[FingerIndex].Y,
+						&Pressure))
 				{
 					if (!ConnectedDevice.bTouchpadQueryFailureLogged)
 					{
 						ConnectedDevice.bTouchpadQueryFailureLogged = true;
-						UE_LOG(LogBertaDualSense, Warning, TEXT("SDL_GetGamepadTouchpadFinger failed for InputDeviceId %d: %s"), ConnectedDevice.InputDeviceId.GetId(), UTF8_TO_TCHAR(SDL_GetError()));
+						UE_LOG(
+							LogBertaDualSense,
+							Warning,
+							TEXT("SDL_GetGamepadTouchpadFinger failed for InputDeviceId %d: %s"),
+							ConnectedDevice.InputDeviceId.GetId(),
+							UTF8_TO_TCHAR(SDL_GetError()));
 					}
 					return;
 				}
@@ -585,12 +1023,17 @@ class FBertaDualSenseInputDevice final : public IInputDevice
 					}
 				}
 			}
-			if (ConnectedDevice.SecondaryTouchpadFinger == ConnectedDevice.PrimaryTouchpadFinger || ConnectedDevice.SecondaryTouchpadFinger == INDEX_NONE || !Fingers[ConnectedDevice.SecondaryTouchpadFinger].bDown)
+			if (ConnectedDevice.SecondaryTouchpadFinger == ConnectedDevice.PrimaryTouchpadFinger
+				|| ConnectedDevice.SecondaryTouchpadFinger == INDEX_NONE || !Fingers[ConnectedDevice.SecondaryTouchpadFinger].bDown)
 			{
 				ConnectedDevice.SecondaryTouchpadFinger = INDEX_NONE;
 				for (int32 FingerIndex = 0; FingerIndex < Fingers.Num(); ++FingerIndex)
 				{
-					if (FingerIndex != ConnectedDevice.PrimaryTouchpadFinger && Fingers[FingerIndex].bDown) { ConnectedDevice.SecondaryTouchpadFinger = FingerIndex; break; }
+					if (FingerIndex != ConnectedDevice.PrimaryTouchpadFinger && Fingers[FingerIndex].bDown)
+					{
+						ConnectedDevice.SecondaryTouchpadFinger = FingerIndex;
+						break;
+					}
 				}
 			}
 
@@ -627,20 +1070,44 @@ class FBertaDualSenseInputDevice final : public IInputDevice
 			if (bTouchpad2Touched)
 			{
 				const FTouchpadFingerState& SecondaryFinger = Fingers[ConnectedDevice.SecondaryTouchpadFinger];
-				if (!ConnectedDevice.bTouchpad2Touched) MessageHandler->OnControllerButtonPressed(Touchpad2TouchedKey, ConnectedDevice.PlatformUserId, ConnectedDevice.InputDeviceId, false);
-				if (!ConnectedDevice.bTouchpad2Touched || SecondaryFinger.X != ConnectedDevice.Touchpad2X) MessageHandler->OnControllerAnalog(Touchpad2XKey, ConnectedDevice.PlatformUserId, ConnectedDevice.InputDeviceId, SecondaryFinger.X);
-				if (!ConnectedDevice.bTouchpad2Touched || SecondaryFinger.Y != ConnectedDevice.Touchpad2Y) MessageHandler->OnControllerAnalog(Touchpad2YKey, ConnectedDevice.PlatformUserId, ConnectedDevice.InputDeviceId, SecondaryFinger.Y);
-				ConnectedDevice.Touchpad2X = SecondaryFinger.X; ConnectedDevice.Touchpad2Y = SecondaryFinger.Y;
+				if (!ConnectedDevice.bTouchpad2Touched)
+				{
+					MessageHandler->OnControllerButtonPressed(
+						Touchpad2TouchedKey,
+						ConnectedDevice.PlatformUserId,
+						ConnectedDevice.InputDeviceId,
+						false);
+				}
+				if (!ConnectedDevice.bTouchpad2Touched || SecondaryFinger.X != ConnectedDevice.Touchpad2X)
+				{
+					MessageHandler->OnControllerAnalog(
+						Touchpad2XKey,
+						ConnectedDevice.PlatformUserId,
+						ConnectedDevice.InputDeviceId,
+						SecondaryFinger.X);
+				}
+				if (!ConnectedDevice.bTouchpad2Touched || SecondaryFinger.Y != ConnectedDevice.Touchpad2Y)
+				{
+					MessageHandler->OnControllerAnalog(
+						Touchpad2YKey,
+						ConnectedDevice.PlatformUserId,
+						ConnectedDevice.InputDeviceId,
+						SecondaryFinger.Y);
+				}
+				ConnectedDevice.Touchpad2X = SecondaryFinger.X;
+				ConnectedDevice.Touchpad2Y = SecondaryFinger.Y;
 			}
 			else if (ConnectedDevice.bTouchpad2Touched)
 			{
 				MessageHandler->OnControllerButtonReleased(Touchpad2TouchedKey, ConnectedDevice.PlatformUserId, ConnectedDevice.InputDeviceId, false);
 				MessageHandler->OnControllerAnalog(Touchpad2XKey, ConnectedDevice.PlatformUserId, ConnectedDevice.InputDeviceId, 0.0f);
 				MessageHandler->OnControllerAnalog(Touchpad2YKey, ConnectedDevice.PlatformUserId, ConnectedDevice.InputDeviceId, 0.0f);
-				ConnectedDevice.Touchpad2X = 0.0f; ConnectedDevice.Touchpad2Y = 0.0f;
+				ConnectedDevice.Touchpad2X = 0.0f;
+				ConnectedDevice.Touchpad2Y = 0.0f;
 			}
 			ConnectedDevice.bTouchpad2Touched = bTouchpad2Touched;
 		}
+
 		void ConnectDevice(const SDL_JoystickID InstanceId, const Uint16 VendorId, const Uint16 ProductId)
 		{
 			const double OpenStartTime = FPlatformTime::Seconds();
@@ -650,7 +1117,13 @@ class FBertaDualSenseInputDevice final : public IInputDevice
 			{
 				if (OpenRetries.RecordFailure(InstanceId, FPlatformTime::Seconds()))
 				{
-					UE_LOG(LogBertaDualSense, Warning, TEXT("Failed to open DualSense SDL instance %u after %.3f ms; retrying while present: %s"), InstanceId, OpenDurationMilliseconds, UTF8_TO_TCHAR(SDL_GetError()));
+					UE_LOG(
+						LogBertaDualSense,
+						Warning,
+						TEXT("Failed to open DualSense SDL instance %u after %.3f ms; retrying while present: %s"),
+						InstanceId,
+						OpenDurationMilliseconds,
+						UTF8_TO_TCHAR(SDL_GetError()));
 				}
 				return;
 			}
@@ -684,7 +1157,12 @@ class FBertaDualSenseInputDevice final : public IInputDevice
 				SDL_CloseGamepad(Gamepad);
 				if (OpenRetries.RecordFailure(InstanceId, FPlatformTime::Seconds()))
 				{
-					UE_LOG(LogBertaDualSense, Warning, TEXT("Failed to map DualSense SDL instance %u to InputDeviceId %d; retrying while present."), InstanceId, InputDeviceId.GetId());
+					UE_LOG(
+						LogBertaDualSense,
+						Warning,
+						TEXT("Failed to map DualSense SDL instance %u to InputDeviceId %d; retrying while present."),
+						InstanceId,
+						InputDeviceId.GetId());
 				}
 				return;
 			}
@@ -714,7 +1192,19 @@ class FBertaDualSenseInputDevice final : public IInputDevice
 				ConnectedDevice.TouchpadFingerCount = SDL_GetNumGamepadTouchpadFingers(Gamepad, 0);
 				ConnectedDevice.bHasTouchpad = ConnectedDevice.TouchpadFingerCount > 0;
 			}
-			UE_LOG(LogBertaDualSense, Log, TEXT("Connected %s (SDL instance %u, VID=%04X PID=%04X, Serial='%s', Path='%s') as InputDeviceId %d for PlatformUserId %d; SDL_OpenGamepad took %.3f ms."), *ToUnrealString(SDL_GetGamepadName(Gamepad)), InstanceId, VendorId, ProductId, *Serial, *ToUnrealString(SDL_GetGamepadPath(Gamepad)), InputDeviceId.GetId(), PlatformUserId.GetInternalId(), OpenDurationMilliseconds);
+			UE_LOG(
+				LogBertaDualSense,
+				Log,
+				TEXT("Connected %s (SDL instance %u, VID=%04X PID=%04X, Serial='%s', Path='%s') as InputDeviceId %d for PlatformUserId %d; SDL_OpenGamepad took %.3f ms."),
+				*ToUnrealString(SDL_GetGamepadName(Gamepad)),
+				InstanceId,
+				VendorId,
+				ProductId,
+				*Serial,
+				*ToUnrealString(SDL_GetGamepadPath(Gamepad)),
+				InputDeviceId.GetId(),
+				PlatformUserId.GetInternalId(),
+				OpenDurationMilliseconds);
 		}
 
 		void DisconnectDevice(const SDL_JoystickID InstanceId, FConnectedDualSense& ConnectedDevice)
@@ -724,18 +1214,61 @@ class FBertaDualSenseInputDevice final : public IInputDevice
 			FlushEdgeButtons(ConnectedDevice);
 			ClearAdvancedEffects(ConnectedDevice);
 			StopRumble(ConnectedDevice);
-			if (ConnectedDevice.bAccelerometerEnabled) SDL_SetGamepadSensorEnabled(ConnectedDevice.Gamepad, SDL_SENSOR_ACCEL, false);
-			if (ConnectedDevice.bGyroscopeEnabled) SDL_SetGamepadSensorEnabled(ConnectedDevice.Gamepad, SDL_SENSOR_GYRO, false);
-			if (ConnectedDevice.bSupportsPlayerLed) SDL_SetGamepadPlayerIndex(ConnectedDevice.Gamepad, -1);
+			if (ConnectedDevice.bAccelerometerEnabled)
+			{
+				SDL_SetGamepadSensorEnabled(ConnectedDevice.Gamepad, SDL_SENSOR_ACCEL, false);
+			}
+			if (ConnectedDevice.bGyroscopeEnabled)
+			{
+				SDL_SetGamepadSensorEnabled(ConnectedDevice.Gamepad, SDL_SENSOR_GYRO, false);
+			}
+			if (ConnectedDevice.bSupportsPlayerLed)
+			{
+				SDL_SetGamepadPlayerIndex(ConnectedDevice.Gamepad, -1);
+			}
 
 			IPlatformInputDeviceMapper& DeviceMapper = IPlatformInputDeviceMapper::Get();
-			DeviceMapper.Internal_MapInputDeviceToUser(ConnectedDevice.InputDeviceId, DeviceMapper.GetUserForUnpairedInputDevices(), EInputDeviceConnectionState::Disconnected);
+			DeviceMapper.Internal_MapInputDeviceToUser(
+				ConnectedDevice.InputDeviceId,
+				DeviceMapper.GetUserForUnpairedInputDevices(),
+				EInputDeviceConnectionState::Disconnected);
 			SDL_CloseGamepad(ConnectedDevice.Gamepad);
 			UE_LOG(LogBertaDualSense, Log, TEXT("Disconnected DualSense SDL instance %u from InputDeviceId %d."), InstanceId, ConnectedDevice.InputDeviceId.GetId());
 		}
 
-		void FlushEdgeButtons(FConnectedDualSense& D) { for(int32 I=0;I<NumEdgeButtons;++I){if(D.EdgeButtonStates[I])MessageHandler->OnControllerButtonReleased(EdgeButtonKeys[I],D.PlatformUserId,D.InputDeviceId,false);D.EdgeButtonStates[I]=false;D.EdgeNextRepeatTime[I]=0.0;} }
-		void ClearAdvancedEffects(FConnectedDualSense& D) { const bool L=D.bLeftTriggerEffectActive,R=D.bRightTriggerEffectActive;if(L){ClearTrigger(D.LeftTriggerEffect);D.bLeftTriggerEffectActive=false;}if(R){ClearTrigger(D.RightTriggerEffect);D.bRightTriggerEffectActive=false;}if(L||R||D.bMicrophoneLedOn){D.bMicrophoneLedOn=false;SendPs5Effects(D,L,R,true);} }
+		void FlushEdgeButtons(FConnectedDualSense& D)
+		{
+			for (int32 I = 0; I < NumEdgeButtons; ++I)
+			{
+				if (D.EdgeButtonStates[I])
+				{
+					MessageHandler->OnControllerButtonReleased(EdgeButtonKeys[I], D.PlatformUserId, D.InputDeviceId, false);
+				}
+				D.EdgeButtonStates[I] = false;
+				D.EdgeNextRepeatTime[I] = 0.0;
+			}
+		}
+
+		void ClearAdvancedEffects(FConnectedDualSense& D)
+		{
+			const bool L = D.bLeftTriggerEffectActive, R = D.bRightTriggerEffectActive;
+			if (L)
+			{
+				ClearTrigger(D.LeftTriggerEffect);
+				D.bLeftTriggerEffectActive = false;
+			}
+			if (R)
+			{
+				ClearTrigger(D.RightTriggerEffect);
+				D.bRightTriggerEffectActive = false;
+			}
+			if (L || R || D.bMicrophoneLedOn)
+			{
+				D.bMicrophoneLedOn = false;
+				SendPs5Effects(D, L, R, true);
+			}
+		}
+
 		void FlushTouchpadState(FConnectedDualSense& ConnectedDevice)
 		{
 			if (ConnectedDevice.bTouchpadTouched)
@@ -763,7 +1296,8 @@ class FBertaDualSenseInputDevice final : public IInputDevice
 
 		void StopRumble(FConnectedDualSense& ConnectedDevice)
 		{
-			const bool bRumbleWasActive = ConnectedDevice.ForceFeedback.LeftLarge != 0.0f || ConnectedDevice.ForceFeedback.LeftSmall != 0.0f || ConnectedDevice.ForceFeedback.RightLarge != 0.0f || ConnectedDevice.ForceFeedback.RightSmall != 0.0f;
+			const bool bRumbleWasActive = ConnectedDevice.ForceFeedback.LeftLarge != 0.0f || ConnectedDevice.ForceFeedback.LeftSmall != 0.0f
+				|| ConnectedDevice.ForceFeedback.RightLarge != 0.0f || ConnectedDevice.ForceFeedback.RightSmall != 0.0f;
 			ConnectedDevice.ForceFeedback = FForceFeedbackValues();
 			if (ConnectedDevice.bSupportsRumble && bRumbleWasActive)
 			{
@@ -860,7 +1394,14 @@ void FBertaDualSenseModule::StartupModule()
 	}
 
 	const int LinkedSDLVersion = SDL_GetVersion();
-	UE_LOG(LogBertaDualSense, Log, TEXT("Loaded SDL3 %d.%d.%d from %s."), SDL_VERSIONNUM_MAJOR(LinkedSDLVersion), SDL_VERSIONNUM_MINOR(LinkedSDLVersion), SDL_VERSIONNUM_MICRO(LinkedSDLVersion), *SDL3DllPath);
+	UE_LOG(
+		LogBertaDualSense,
+		Log,
+		TEXT("Loaded SDL3 %d.%d.%d from %s."),
+		SDL_VERSIONNUM_MAJOR(LinkedSDLVersion),
+		SDL_VERSIONNUM_MINOR(LinkedSDLVersion),
+		SDL_VERSIONNUM_MICRO(LinkedSDLVersion),
+		*SDL3DllPath);
 
 	bSDLGamepadSubsystemInitialized = SDL_InitSubSystem(SDL_INIT_GAMEPAD);
 	if (!bSDLGamepadSubsystemInitialized)
@@ -949,14 +1490,108 @@ TSharedPtr<IInputDevice> FBertaDualSenseModule::CreateInputDevice(const TSharedR
 	return InputDevice;
 }
 
-void FBertaDualSenseModule::SetMicrophoneLed(int32 ControllerId, bool bEnabled) { for(const TWeakPtr<FBertaDualSenseInputDevice>& Weak:CreatedInputDevices) if(const TSharedPtr<FBertaDualSenseInputDevice> Device=Weak.Pin()) Device->SetMicrophoneLed(ControllerId,bEnabled); }
-void FBertaDualSenseModule::GetConnectedDevices(TArray<FBertaDualSenseDeviceInfo>& OutDevices) const { OutDevices.Reset(); for(const TWeakPtr<FBertaDualSenseInputDevice>& Weak:CreatedInputDevices)if(const TSharedPtr<FBertaDualSenseInputDevice> Device=Weak.Pin())Device->AppendConnectedDevices(OutDevices); OutDevices.Sort([](const FBertaDualSenseDeviceInfo&A,const FBertaDualSenseDeviceInfo&B){return A.Device.DeviceId<B.Device.DeviceId;}); }
-void FBertaDualSenseModule::GetDevicesForControllerId(int32 ControllerId,TArray<FBertaDualSenseDeviceInfo>& OutDevices) const { OutDevices.Reset();for(const TWeakPtr<FBertaDualSenseInputDevice>& Weak:CreatedInputDevices)if(const TSharedPtr<FBertaDualSenseInputDevice> Device=Weak.Pin())OutDevices.Append(Device->GetConnectedDevicesForControllerId(ControllerId));OutDevices.Sort([](const FBertaDualSenseDeviceInfo&A,const FBertaDualSenseDeviceInfo&B){return A.Device.DeviceId<B.Device.DeviceId;});}
-bool FBertaDualSenseModule::GetDeviceInfo(const FBertaDualSenseDeviceHandle& Device,FBertaDualSenseDeviceInfo& OutInfo) const { for(const TWeakPtr<FBertaDualSenseInputDevice>& Weak:CreatedInputDevices)if(const TSharedPtr<FBertaDualSenseInputDevice> Input=Weak.Pin())if(Input->GetDeviceInfo(Device,OutInfo))return true;OutInfo={};return false; }
-bool FBertaDualSenseModule::IsDeviceConnected(const FBertaDualSenseDeviceHandle& Device) const { FBertaDualSenseDeviceInfo Info;return GetDeviceInfo(Device,Info); }
-bool FBertaDualSenseModule::SetLightColorForDevice(const FBertaDualSenseDeviceHandle& Device,FColor Color) { for(const TWeakPtr<FBertaDualSenseInputDevice>& Weak:CreatedInputDevices)if(const TSharedPtr<FBertaDualSenseInputDevice> Input=Weak.Pin())if(Input->IsDeviceConnected(Device))return Input->SetLightColorForDevice(Device,Color);return false; }
-bool FBertaDualSenseModule::ResetLightColorForDevice(const FBertaDualSenseDeviceHandle& Device) { return SetLightColorForDevice(Device,FColor::Black); }
-bool FBertaDualSenseModule::SetMicrophoneLedForDevice(const FBertaDualSenseDeviceHandle& Device,bool bEnabled) { for(const TWeakPtr<FBertaDualSenseInputDevice>& Weak:CreatedInputDevices)if(const TSharedPtr<FBertaDualSenseInputDevice> Input=Weak.Pin())if(Input->IsDeviceConnected(Device))return Input->SetMicrophoneLedForDevice(Device,bEnabled);return false; }
+void FBertaDualSenseModule::SetMicrophoneLed(int32 ControllerId, bool bEnabled)
+{
+	for (const TWeakPtr<FBertaDualSenseInputDevice>& Weak : CreatedInputDevices)
+	{
+		if (const TSharedPtr<FBertaDualSenseInputDevice> Device = Weak.Pin())
+		{
+			Device->SetMicrophoneLed(ControllerId, bEnabled);
+		}
+	}
+}
+
+void FBertaDualSenseModule::GetConnectedDevices(TArray<FBertaDualSenseDeviceInfo>& OutDevices) const
+{
+	OutDevices.Reset();
+	for (const TWeakPtr<FBertaDualSenseInputDevice>& Weak : CreatedInputDevices)
+	{
+		if (const TSharedPtr<FBertaDualSenseInputDevice> Device = Weak.Pin())
+		{
+			Device->AppendConnectedDevices(OutDevices);
+		}
+	}
+	OutDevices.Sort(
+		[](const FBertaDualSenseDeviceInfo& A, const FBertaDualSenseDeviceInfo& B)
+		{
+			return A.Device.DeviceId < B.Device.DeviceId;
+		});
+}
+
+void FBertaDualSenseModule::GetDevicesForControllerId(int32 ControllerId, TArray<FBertaDualSenseDeviceInfo>& OutDevices) const
+{
+	OutDevices.Reset();
+	for (const TWeakPtr<FBertaDualSenseInputDevice>& Weak : CreatedInputDevices)
+	{
+		if (const TSharedPtr<FBertaDualSenseInputDevice> Device = Weak.Pin())
+		{
+			OutDevices.Append(Device->GetConnectedDevicesForControllerId(ControllerId));
+		}
+	}
+	OutDevices.Sort(
+		[](const FBertaDualSenseDeviceInfo& A, const FBertaDualSenseDeviceInfo& B)
+		{
+			return A.Device.DeviceId < B.Device.DeviceId;
+		});
+}
+
+bool FBertaDualSenseModule::GetDeviceInfo(const FBertaDualSenseDeviceHandle& Device, FBertaDualSenseDeviceInfo& OutInfo) const
+{
+	for (const TWeakPtr<FBertaDualSenseInputDevice>& Weak : CreatedInputDevices)
+	{
+		if (const TSharedPtr<FBertaDualSenseInputDevice> Input = Weak.Pin())
+		{
+			if (Input->GetDeviceInfo(Device, OutInfo))
+			{
+				return true;
+			}
+		}
+	}
+	OutInfo = {};
+	return false;
+}
+
+bool FBertaDualSenseModule::IsDeviceConnected(const FBertaDualSenseDeviceHandle& Device) const
+{
+	FBertaDualSenseDeviceInfo Info;
+	return GetDeviceInfo(Device, Info);
+}
+
+bool FBertaDualSenseModule::SetLightColorForDevice(const FBertaDualSenseDeviceHandle& Device, FColor Color)
+{
+	for (const TWeakPtr<FBertaDualSenseInputDevice>& Weak : CreatedInputDevices)
+	{
+		if (const TSharedPtr<FBertaDualSenseInputDevice> Input = Weak.Pin())
+		{
+			if (Input->IsDeviceConnected(Device))
+			{
+				return Input->SetLightColorForDevice(Device, Color);
+			}
+		}
+	}
+	return false;
+}
+
+bool FBertaDualSenseModule::ResetLightColorForDevice(const FBertaDualSenseDeviceHandle& Device)
+{
+	return SetLightColorForDevice(Device, FColor::Black);
+}
+
+bool FBertaDualSenseModule::SetMicrophoneLedForDevice(const FBertaDualSenseDeviceHandle& Device, bool bEnabled)
+{
+	for (const TWeakPtr<FBertaDualSenseInputDevice>& Weak : CreatedInputDevices)
+	{
+		if (const TSharedPtr<FBertaDualSenseInputDevice> Input = Weak.Pin())
+		{
+			if (Input->IsDeviceConnected(Device))
+			{
+				return Input->SetMicrophoneLedForDevice(Device, bEnabled);
+			}
+		}
+	}
+	return false;
+}
+
 IMPLEMENT_MODULE(FBertaDualSenseModule, BertaDualSense)
 
 #if WITH_DEV_AUTOMATION_TESTS
