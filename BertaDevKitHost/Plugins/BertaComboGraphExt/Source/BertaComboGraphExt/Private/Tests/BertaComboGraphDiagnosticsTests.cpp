@@ -102,8 +102,9 @@ bool FBertaComboGraphInputBufferPolicyTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Triggered is supported"), UBertaComboGraphInputBufferComponent::CanConsumeWithStockInputPath(ETriggerEvent::Triggered));
 	TestFalse(TEXT("Started is not reconstructed"), UBertaComboGraphInputBufferComponent::CanConsumeWithStockInputPath(ETriggerEvent::Started));
 	TestFalse(TEXT("Canceled is not buffered"), UBertaComboGraphInputBufferComponent::CanConsumeWithStockInputPath(ETriggerEvent::Canceled));
-	TestFalse(TEXT("Boundary is still valid"), UBertaComboGraphInputBufferComponent::IsExpired(1.0f, 1.2f, 0.2f));
-	TestTrue(TEXT("Past duration expires"), UBertaComboGraphInputBufferComponent::IsExpired(1.0f, 1.201f, 0.2f));
+	// Quarters are exact in binary, so the difference is exactly the duration.
+	TestFalse(TEXT("Boundary is still valid"), UBertaComboGraphInputBufferComponent::IsExpired(1.0f, 1.25f, 0.25f));
+	TestTrue(TEXT("Past duration expires"), UBertaComboGraphInputBufferComponent::IsExpired(1.0f, 1.251f, 0.25f));
 	TestEqual(TEXT("Oldest unexpired input is selected deterministically"), BertaComboGraphInputBufferRules::SelectOldestUnexpired({0.7f, 0.9f}, 1.0f, 0.2f), 1);
 	TestEqual(TEXT("Expired buffer has no candidate"), BertaComboGraphInputBufferRules::SelectOldestUnexpired({0.7f}, 1.0f, 0.2f), INDEX_NONE);
 	return true;
