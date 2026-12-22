@@ -63,6 +63,8 @@ bool FBertaBlueprintAuditUsesTest::RunTest(const FString& Parameters)
 	FBertaTestAssets::AddFunction(*Target, TEXT("CalledDirectly"));
 	FBertaTestAssets::AddFunction(*Target, TEXT("CalledThroughChild"));
 	FBertaTestAssets::AddFunction(*Target, TEXT("NeverCalled"));
+	FBertaTestAssets::AddVariable(*Target, TEXT("NeverRead"), false);
+	FBertaTestAssets::AddVariable(*Target, TEXT("SetOnInstances"), true);
 	UBlueprint* Child = Assets.CreateBlueprint(TEXT("BP_Child"), Target->GeneratedClass);
 	UBlueprint* User = Assets.CreateBlueprint(TEXT("BP_User"), AActor::StaticClass());
 	FBertaTestAssets::AddCall(*User, Target->GeneratedClass, TEXT("CalledDirectly"));
@@ -76,6 +78,7 @@ bool FBertaBlueprintAuditUsesTest::RunTest(const FString& Parameters)
 	const FBertaBlueprintAuditSummary Summary = FBertaBlueprintAuditor::AuditBlueprints({ Target });
 	TestTrue(TEXT("Audit completes"), Summary.bCompleted);
 	TestEqual(TEXT("Only the function without callers is unused"), Summary.UnusedFunctions, 1);
+	TestEqual(TEXT("A variable that instances can edit is not unused"), Summary.UnusedVariables, 1);
 	return true;
 }
 

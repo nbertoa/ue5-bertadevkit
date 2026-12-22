@@ -61,10 +61,17 @@ namespace
 		return Path == TEXT("/Game") || Path.StartsWith(TEXT("/Game/"));
 	}
 
+	bool IsInstanceEditable(const FBPVariableDescription& Variable)
+	{
+		// Every Blueprint variable has CPF_Edit. Without instance editing, only its Blueprint's defaults can use it.
+		return (Variable.PropertyFlags & CPF_Edit) != 0 && (Variable.PropertyFlags & CPF_DisableEditOnInstance) == 0;
+	}
+
 	bool HasNonGraphVariableSemantics(const FBPVariableDescription& Variable)
 	{
-		const uint64 UnsafeFlags = CPF_Edit | CPF_Net | CPF_RepNotify | CPF_ExposeOnSpawn | CPF_Config | CPF_SaveGame | CPF_Interp;
-		return (Variable.PropertyFlags & UnsafeFlags) != 0
+		const uint64 UnsafeFlags = CPF_Net | CPF_RepNotify | CPF_ExposeOnSpawn | CPF_Config | CPF_SaveGame | CPF_Interp;
+		return IsInstanceEditable(Variable)
+			|| (Variable.PropertyFlags & UnsafeFlags) != 0
 			|| Variable.RepNotifyFunc != NAME_None
 			|| Variable.HasMetaData(TEXT("ExposeOnSpawn"))
 			|| Variable.HasMetaData(TEXT("BindWidget"))
@@ -73,8 +80,9 @@ namespace
 
 	bool IsUnsafePrivateVariableCandidate(const FBPVariableDescription& Variable, const FProperty& Property)
 	{
-		const uint64 AccessUnsafeFlags = CPF_Edit | CPF_Net | CPF_RepNotify | CPF_ExposeOnSpawn;
-		return (Variable.PropertyFlags & AccessUnsafeFlags) != 0
+		const uint64 AccessUnsafeFlags = CPF_Net | CPF_RepNotify | CPF_ExposeOnSpawn;
+		return IsInstanceEditable(Variable)
+			|| (Variable.PropertyFlags & AccessUnsafeFlags) != 0
 			|| Variable.RepNotifyFunc != NAME_None
 			|| Variable.HasMetaData(TEXT("ExposeOnSpawn"))
 			|| Variable.HasMetaData(TEXT("BindWidget"))
@@ -461,6 +469,11 @@ FBertaBlueprintAuditSummary FBertaBlueprintAuditor::AuditBlueprints(const TArray
 				++UnusedFunctions;
 				UE_LOG(LogBertaDevKitEditor, Log, TEXT("  [Info] Function \"%s\" -> Unused Function (internal calls: 0, external static Blueprint calls: 0)."), *Function->GetName());
 				AddFinding(MessageLog, *Target, FText::Format(NSLOCTEXT("BertaDevKit", "UnusedFunction", "[Info] Function \"{0}\" -> Unused Function."), FText::FromString(Function->GetName())));
+			}
+			if (Target->BlueprintType == BPTYPE_Interface)
+			{
+				// Interface functions are public and have no body to review.
+				continue;
 			}
 			if (bReferenceUniverseComplete && !Function->HasAnyFunctionFlags(FUNC_Private) && Use->ExternalUses == 0)
 			{
