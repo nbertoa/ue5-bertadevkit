@@ -59,6 +59,30 @@ bool FBertaDesktopCaptureFrameLimiterTest::RunTest(const FString& Parameters)
 			Rate >= MaxFrameRate * 0.97 && Rate <= MaxFrameRate + 0.1);
 	}
 
+	{
+		// A 60 Hz monitor that skips one refresh in ten. The limit equals the refresh rate, so every frame must be kept.
+		FBertaCaptureFrameLimiter Limiter(60);
+		FRandomStream Jitter(1);
+		int32 Dropped = 0;
+		for (int32 Refresh = 0; Refresh < 60 * Seconds; ++Refresh)
+		{
+			const double Now = 100.0 + Refresh / 60.0 + Jitter.FRandRange(-0.001f, 0.001f);
+			if (Refresh % 10 == 9)
+			{
+				continue;
+			}
+			if (Limiter.ShouldAccept(Now))
+			{
+				Limiter.MarkAccepted(Now);
+			}
+			else
+			{
+				++Dropped;
+			}
+		}
+		TestEqual(TEXT("A source at the limit loses no frames after a skipped refresh"), Dropped, 0);
+	}
+
 	FBertaCaptureFrameLimiter Limiter(10);
 	Limiter.MarkAccepted(100.0);
 	TestFalse(TEXT("An early frame is dropped"), Limiter.ShouldAccept(100.05));
