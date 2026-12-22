@@ -1,6 +1,6 @@
 # BertaDevKit
 
-BertaDevKit is a personal Unreal Engine 5.8 repository for R&D, prototyping, debugging, tooling, and validation. Its development host has seven independent base plugins and four optional integration plugins:
+BertaDevKit is a personal Unreal Engine 5.9 repository for R&D, prototyping, debugging, tooling, and validation. Its development host has seven independent base plugins and four optional integration plugins:
 
 - [BertaDevKit](bertadevkit/index.md) — Runtime Blueprint utilities and Editor development tools.
 - [BertaDualSense](bertadualsense/index.md) — Native Sony DualSense and DualSense Edge input support for Win64 through SDL3.
@@ -32,6 +32,6 @@ The seven base plugins can be copied independently. BertaGASCompanionExt additio
 | BertaUltimateGameplayCameraExt | `BertaDevKitHost/Plugins/BertaUltimateGameplayCameraExt/` | `<YourProject>/Plugins/BertaUltimateGameplayCameraExt/` |
 | BertaBlackEyeCameraExt | `BertaDevKitHost/Plugins/BertaBlackEyeCameraExt/` | `<YourProject>/Plugins/BertaBlackEyeCameraExt/` |
 
-Build the target project and enable the copied plugin in Unreal's Plugins window, together with any declared third-party dependency. BertaDualSense, BertaDesktopCapture, and BertaSerial are Win64-only; the other plugins have the UE 5.8 module boundaries and verification scope described in their documentation.
+Build the target project and enable the copied plugin in Unreal's Plugins window, together with any declared third-party dependency. BertaDualSense, BertaDesktopCapture, and BertaSerial are Win64-only; the other plugins have the UE 5.9 module boundaries and verification scope described in their documentation.
 
 See [Development](development/index.md) for the host project, build target, and documentation commands.

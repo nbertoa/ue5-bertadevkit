@@ -17,21 +17,21 @@ function Resolve-EngineRoot {
     if (-not [string]::IsNullOrWhiteSpace($ExplicitRoot)) {
         return $ExplicitRoot
     }
-    if (-not [string]::IsNullOrWhiteSpace($env:UE_5_8_ROOT)) {
-        return $env:UE_5_8_ROOT
+    if (-not [string]::IsNullOrWhiteSpace($env:UE_5_9_ROOT)) {
+        return $env:UE_5_9_ROOT
     }
 
-    # Use the same Windows Launcher installation manifest as DesktopPlatform in UE 5.8.
+    # Use the same Windows Launcher installation manifest as DesktopPlatform in UE 5.9.
     $manifestPath = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'Epic\UnrealEngineLauncher\LauncherInstalled.dat'
     if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
         $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-        $installations = @($manifest.InstallationList | Where-Object { $_.AppName -ceq 'UE_5.8' })
+        $installations = @($manifest.InstallationList | Where-Object { $_.AppName -ceq 'UE_5.9' })
         if ($installations.Count -eq 1 -and
             -not [string]::IsNullOrWhiteSpace($installations[0].InstallLocation)) {
             return $installations[0].InstallLocation
         }
     }
-    throw 'Cannot resolve a unique Launcher UE 5.8 installation.'
+    throw 'Cannot resolve a unique Launcher UE 5.9 installation.'
 }
 
 function Get-ReportCount {
@@ -102,14 +102,14 @@ try {
             }
         }
         $version = Get-Content -LiteralPath $versionPath -Raw | ConvertFrom-Json
-        if ($version.MajorVersion -ne 5 -or $version.MinorVersion -ne 8) {
-            throw "Only UE 5.8 is supported; Build.version reports $($version.MajorVersion).$($version.MinorVersion)."
+        if ($version.MajorVersion -ne 5 -or $version.MinorVersion -ne 9) {
+            throw "Only UE 5.9 is supported; Build.version reports $($version.MajorVersion).$($version.MinorVersion)."
         }
     }
     catch {
-        throw "$($_.Exception.Message) Supply -EngineRoot '<UE_5.8 installation>' or set UE_5_8_ROOT."
+        throw "$($_.Exception.Message) Supply -EngineRoot '<UE_5.9 installation>' or set UE_5_9_ROOT."
     }
-    Write-Host "Engine: $EngineRoot (UE 5.8)"
+    Write-Host "Engine: $EngineRoot (UE 5.9)"
 
     $stage = 'Build'
     Write-Host 'Building BertaDevKitHostEditor Win64 Development...'

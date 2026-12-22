@@ -1,16 +1,18 @@
 # BertaDevKit
 
-**Personal Unreal Engine 5.8 development toolbox with native DualSense input, system information, external-process integration, runtime game-window control, desktop capture, and serial communication.**
+**Personal Unreal Engine 5.9 development toolbox with native DualSense input, system information, external-process integration, runtime game-window control, desktop capture, and serial communication.**
 
-This repository is a UE 5.8 development host for seven independent base plugins plus optional integration plugins. It is personal R&D tooling, not a gameplay framework or commercial product.
+This repository is a UE 5.9 development host for seven independent base plugins plus optional integration plugins. It is personal R&D tooling, not a gameplay framework or commercial product.
 
 > **Documentation:** <https://nbertoa.github.io/ue5-bertadevkit/>
+
+> **UE 5.9 status:** the seven base plugins build on UE 5.9.0 and their selected Automation Tests pass. See the [validation record](docs/development/validation-2026-12-22.md) for what is not covered, including most optional integrations and hardware behavior. Notes that still mention UE 5.8 describe engine or vendor behavior observed there and need rechecking in 5.9.
 
 ## Plugins
 
 ### BertaDevKit
 
-A general-purpose UE 5.8 toolbox with Runtime Blueprint utilities for debug output and drawing, screen stats, math, world queries, UI helpers including fullscreen video playback and real-time fades, controller feedback/output, and a focused GAS + Behavior Tree bridge for reactive conditions, waits, actions, deterministic AI snapshots, and event-driven Blackboard/Gameplay Tag tracing. Its Editor module adds conservative Asset Naming, Asset Cleaner, Asset Insights, Blueprint Usage Finder, Project Setup, Blueprint Audit, World Validation, a read-only PIE Actor GC reference graph, a manual snapshot inspector for reflected dynamic multicast delegate bindings on a selected PIE Actor and its direct components (not arbitrary native C++ delegates), and a read-only manual Tick prerequisite graph seeded from that Actor's and its direct components' primary Tick Functions.
+A general-purpose UE 5.9 toolbox with Runtime Blueprint utilities for debug output and drawing, screen stats, math, world queries, UI helpers including fullscreen video playback and real-time fades, controller feedback/output, and a focused GAS + Behavior Tree bridge for reactive conditions, waits, actions, deterministic AI snapshots, and event-driven Blackboard/Gameplay Tag tracing. Its Editor module adds conservative Asset Naming, Asset Cleaner, Asset Insights, Blueprint Usage Finder, Project Setup, Blueprint Audit, World Validation, a read-only PIE Actor GC reference graph, a manual snapshot inspector for reflected dynamic multicast delegate bindings on a selected PIE Actor and its direct components (not arbitrary native C++ delegates), and a read-only manual Tick prerequisite graph seeded from that Actor's and its direct components' primary Tick Functions.
 
 ### BertaDualSense
 
@@ -58,8 +60,8 @@ The seven base plugins are independent siblings. BertaGASCompanionExt, BertaComb
 
 ## Requirements
 
-- Unreal Engine 5.8
-- A C++ toolchain supported by Unreal Engine 5.8
+- Unreal Engine 5.9
+- A C++ toolchain supported by Unreal Engine 5.9
 - Win64 for BertaDualSense
 - Windows 10 version 1903 or later and Win64 for BertaDesktopCapture
 - Win64 and a Windows COM-port device/driver for BertaSerial
@@ -87,7 +89,7 @@ Copy any plugin independently into the matching project plugin directory:
 | BertaUltimateGameplayCameraExt | `BertaDevKitHost/Plugins/BertaUltimateGameplayCameraExt/` | `<YourProject>/Plugins/BertaUltimateGameplayCameraExt/` |
 | BertaBlackEyeCameraExt | `BertaDevKitHost/Plugins/BertaBlackEyeCameraExt/` | `<YourProject>/Plugins/BertaBlackEyeCameraExt/` |
 
-Target UE 5.8, regenerate project files if needed, build, and enable the copied plugin in Unreal's Plugins window. BertaDualSense, BertaSystemInfo, BertaProcessBridge, BertaWindowTools, BertaDesktopCapture, BertaSerial, BertaGASCompanionExt, BertaComboGraphExt, BertaUltimateGameplayCameraExt, and BertaBlackEyeCameraExt are disabled by default. The optional integration plugins additionally require their legitimate local third-party plugin. BertaDualSense stages SDL3 from its own directory; BertaSystemInfo enables UE's built-in Audio Capture plugin for microphone-device enumeration. BertaDesktopCapture and BertaSerial are Win64-only.
+Target UE 5.9, regenerate project files if needed, build, and enable the copied plugin in Unreal's Plugins window. BertaDualSense, BertaSystemInfo, BertaProcessBridge, BertaWindowTools, BertaDesktopCapture, BertaSerial, BertaGASCompanionExt, BertaComboGraphExt, BertaUltimateGameplayCameraExt, and BertaBlackEyeCameraExt are disabled by default. The optional integration plugins additionally require their legitimate local third-party plugin. BertaDualSense stages SDL3 from its own directory; BertaSystemInfo enables UE's built-in Audio Capture plugin for microphone-device enumeration. BertaDesktopCapture and BertaSerial are Win64-only.
 
 Copied-plugin guidance remains available in each plugin README, including [BertaGASCompanionExt](BertaDevKitHost/Plugins/BertaGASCompanionExt/README.md), [BertaComboGraphExt](BertaDevKitHost/Plugins/BertaComboGraphExt/README.md), [BertaUltimateGameplayCameraExt](BertaDevKitHost/Plugins/BertaUltimateGameplayCameraExt/README.md), and [BertaBlackEyeCameraExt](BertaDevKitHost/Plugins/BertaBlackEyeCameraExt/README.md).
 
@@ -123,12 +125,12 @@ BertaDevKitHostEditor Win64 Development
 For example:
 
 ```text
-<UE_5.8>/Engine/Build/BatchFiles/Build.bat BertaDevKitHostEditor Win64 Development -Project="<repo>/BertaDevKitHost/BertaDevKitHost.uproject" -WaitMutex
+<UE_5.9>/Engine/Build/BatchFiles/Build.bat BertaDevKitHostEditor Win64 Development -Project="<repo>/BertaDevKitHost/BertaDevKitHost.uproject" -WaitMutex
 ```
 
-For C++ changes, the local baseline is a clean `main`, Git LFS content available, and a successful UE 5.8 `BertaDevKitHostEditor Win64 Development` build. Review compiler warnings and the final diff. The seven enabled base plugins are covered by that target. The four commercial integrations are disabled by default and require their licensed third-party plugins to be installed and explicitly enabled for separate compilation. Automation Tests may be compiled into the Editor target, but running them requires an explicitly authorized Unreal launch.
+For C++ changes, the local baseline is a clean `main`, Git LFS content available, and a successful UE 5.9 `BertaDevKitHostEditor Win64 Development` build. Review compiler warnings and the final diff. The seven enabled base plugins are covered by that target. The four commercial integrations are disabled by default and require their licensed third-party plugins to be installed and explicitly enabled for separate compilation. Automation Tests may be compiled into the Editor target, but running them requires an explicitly authorized Unreal launch.
 
-GitHub Actions currently publishes documentation only. Hosted runners do not provide a licensed UE 5.8 installation or the optional commercial plugins, so that workflow is not a C++ compilation or runtime test gate. Do not treat a green documentation run as validation of plugin behavior.
+GitHub Actions currently publishes documentation only. Hosted runners do not provide a licensed UE 5.9 installation or the optional commercial plugins, so that workflow is not a C++ compilation or runtime test gate. Do not treat a green documentation run as validation of plugin behavior.
 
 See the [documentation site](https://nbertoa.github.io/ue5-bertadevkit/) for feature details, configuration, device behavior, and local documentation commands.
 

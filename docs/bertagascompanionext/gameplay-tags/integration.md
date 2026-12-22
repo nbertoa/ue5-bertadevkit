@@ -206,7 +206,7 @@ The Sandbox was **not accessed or modified** for this feature. Apply these steps
 
 ### Adopt identity first
 
-1. Make the plugin's complete directory available to the Sandbox, enable its prerequisites and the extension, and restart UE 5.8. Verify the three representative tags in Gameplay Tag Manager before editing GA_Jump.
+1. Make the plugin's complete directory available to the Sandbox, enable its prerequisites and the extension, and restart UE 5.9. Verify the three representative tags in Gameplay Tag Manager before editing GA_Jump.
 2. Open `GA_Jump` Class Defaults. Add `Berta.Ability.Movement.Jump` to **Asset Tags (Default AbilityTags)**. Compile and save that Blueprint manually. Retain any existing meaningful identity tags unless you deliberately migrate their consumers.
 3. Keep its current GSC ability grant and Input Action configuration. Confirm one jump input still reaches the existing ability exactly once. The catalog adds no jump behavior or binding.
 4. Inspect the granted spec through your existing diagnostics. The identifier should describe the ability; it need not appear in the ASC's owned-tag list.

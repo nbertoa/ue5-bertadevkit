@@ -39,7 +39,6 @@
 #include "InputMappingContext.h"
 #include "NiagaraEmitter.h"
 #include "NiagaraSystem.h"
-#include "Particles/ParticleSystem.h"
 #include "PhysicsEngine/PhysicsAsset.h"
 #include "Sound/SoundCue.h"
 #include "Sound/SoundWave.h"
@@ -196,7 +195,7 @@ const TMap<UClass*, FString>& UBertaAssetNamingUtils::GetPrefixMap()
 		{ UMaterial::StaticClass(), TEXT("M_") }, { UMaterialFunction::StaticClass(), TEXT("MF_") }, { UMaterialInstanceConstant::StaticClass(), TEXT("MI_") }, { UMaterialParameterCollection::StaticClass(), TEXT("MPC_") },
 		{ UTexture2D::StaticClass(), TEXT("T_") }, { UTextureCube::StaticClass(), TEXT("T_") }, { UTextureRenderTarget2D::StaticClass(), TEXT("RT_") },
 		{ UAimOffsetBlendSpace::StaticClass(), TEXT("AO_") }, { UAimOffsetBlendSpace1D::StaticClass(), TEXT("AO_") }, { UAnimMontage::StaticClass(), TEXT("AM_") }, { UAnimSequence::StaticClass(), TEXT("AS_") }, { UBlendSpace::StaticClass(), TEXT("BS_") }, { UBlendSpace1D::StaticClass(), TEXT("BS_") },
-		{ UParticleSystem::StaticClass(), TEXT("PS_") }, { UNiagaraSystem::StaticClass(), TEXT("NS_") }, { UNiagaraEmitter::StaticClass(), TEXT("NE_") }, { USoundWave::StaticClass(), TEXT("SW_") }, { USoundCue::StaticClass(), TEXT("SC_") },
+		{ UNiagaraSystem::StaticClass(), TEXT("NS_") }, { UNiagaraEmitter::StaticClass(), TEXT("NE_") }, { USoundWave::StaticClass(), TEXT("SW_") }, { USoundCue::StaticClass(), TEXT("SC_") },
 		{ UDataTable::StaticClass(), TEXT("DT_") }, { UDataAsset::StaticClass(), TEXT("DA_") }, { UPhysicsAsset::StaticClass(), TEXT("PA_") }, { UUserDefinedEnum::StaticClass(), TEXT("E_") }, { UUserDefinedStruct::StaticClass(), TEXT("F_") },
 		{ AGameModeBase::StaticClass(), TEXT("GM_") }, { AGameMode::StaticClass(), TEXT("GM_") }, { APlayerController::StaticClass(), TEXT("PC_") }, { ACharacter::StaticClass(), TEXT("CH_") }, { APawn::StaticClass(), TEXT("P_") },
 		{ UBlackboardData::StaticClass(), TEXT("BB_") }, { AAIController::StaticClass(), TEXT("AIC_") }, { UBTDecorator::StaticClass(), TEXT("BTD_") }, { UBTService::StaticClass(), TEXT("BTS_") }, { UBTTaskNode::StaticClass(), TEXT("BTT_") },
@@ -208,6 +207,8 @@ const TMap<UClass*, FString>& UBertaAssetNamingUtils::GetPrefixMap()
 const TMap<FTopLevelAssetPath, FString>& UBertaAssetNamingUtils::GetOptionalPluginPrefixes()
 {
 	static const TMap<FTopLevelAssetPath, FString> Prefixes = {
+		// Cascade is an optional plugin in UE 5.9. Match by class path instead of requiring it.
+		{ FTopLevelAssetPath(TEXT("/Script/CascadeRuntime"), TEXT("ParticleSystem")), TEXT("PS_") },
 		{ FTopLevelAssetPath(TEXT("/Script/GameplayAbilities"), TEXT("GameplayAbility")), TEXT("GA_") },
 		{ FTopLevelAssetPath(TEXT("/Script/GameplayAbilities"), TEXT("GameplayEffect")), TEXT("GE_") },
 		{ FTopLevelAssetPath(TEXT("/Script/GameplayAbilities"), TEXT("GameplayCueNotify_Static")), TEXT("GC_") },

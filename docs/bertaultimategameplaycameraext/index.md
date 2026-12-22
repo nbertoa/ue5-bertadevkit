@@ -1,12 +1,12 @@
 # BertaUltimateGameplayCameraExt
 
-Optional UE 5.8 Runtime/Editor integration for a licensed local Ultimate Gameplay Camera (UGC) installation. It provides camera-preset cycling, a live debug summary, development console commands, and read-only Editor setup auditing and preset comparison. UGC owns camera evaluation and blending.
+Optional UE 5.9 Runtime/Editor integration for a licensed local Ultimate Gameplay Camera (UGC) installation. It provides camera-preset cycling, a live debug summary, development console commands, and read-only Editor setup auditing and preset comparison. UGC owns camera evaluation and blending.
 
 ## Install and configure
 
 1. Copy `BertaDevKitHost/Plugins/BertaUltimateGameplayCameraExt/` into `<YourProject>/Plugins/BertaUltimateGameplayCameraExt/`.
 2. Install the licensed UGC plugin alongside it. The declared plugin dependency is `AuroraDevs_UGC`; UGC source, assets, and binaries are not distributed here.
-3. Enable both plugins in the consuming project and build for UE 5.8. This extension is disabled by default and does not require BertaDevKit.
+3. Enable both plugins in the consuming project and build for UE 5.9. This extension is disabled by default and does not require BertaDevKit.
 4. Create a **project-owned Blueprint child of the vendor `BP_UGCCameraManager`**, for example `BP_SandboxUGCCameraManager`. This retains the UGC manager inheritance. In its **Class Defaults**, assign **`Default Camera Data`** to your initial project preset, for example `DA_Camera_Medium`.
 5. In the **existing** PlayerController Blueprint, assign that child as **`Player Camera Manager Class`** (`PlayerCameraManagerClass`). Keep any GAS Companion, interaction, or other controller inheritance/components already in use. Add `UBertaUGCCameraCycleComponent` to this same PlayerController.
 6. Populate the component's ordered **`CameraPresets`** with distinct, valid UGC camera data assets **including the exact asset selected as the manager's `Default Camera Data`**. For example: `[DA_Camera_Medium, DA_Camera_Near, DA_Camera_Far]`.

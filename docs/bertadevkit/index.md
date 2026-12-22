@@ -1,6 +1,6 @@
 # BertaDevKit
 
-BertaDevKit is a general-purpose Unreal Engine 5.8 toolbox. Its Runtime module provides reusable Blueprint-facing utilities, while its Editor module provides conservative tooling for development workflows.
+BertaDevKit is a general-purpose Unreal Engine 5.9 toolbox. Its Runtime module provides reusable Blueprint-facing utilities, while its Editor module provides conservative tooling for development workflows.
 
 ## Runtime utilities
 
@@ -478,7 +478,7 @@ The personal external-plugin catalog remains separate in [`PLUGIN_TOOLBOX.md`](h
 
 ## Installation
 
-Copy `BertaDevKitHost/Plugins/BertaDevKit/` to `<YourProject>/Plugins/BertaDevKit/`, target UE 5.8, regenerate project files if needed, build, and enable **BertaDevKit**. The repository root is a development host, not the distributable plugin directory.
+Copy `BertaDevKitHost/Plugins/BertaDevKit/` to `<YourProject>/Plugins/BertaDevKit/`, target UE 5.9, regenerate project files if needed, build, and enable **BertaDevKit**. The repository root is a development host, not the distributable plugin directory.
 
 ## Log categories
 

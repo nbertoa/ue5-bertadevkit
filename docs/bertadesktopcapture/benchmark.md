@@ -8,7 +8,7 @@ The source now contains `TRACE_CPUPROFILER_EVENT_SCOPE` markers for frame arriva
 
 ## Setup
 
-1. Build `BertaDevKitHostEditor Win64 Development` with UE 5.8, then open `BertaDevKitHost.uproject` in **UnrealEditor.exe** with the machine's real D3D11 or D3D12 RHI. Do not use `-NullRHI` for this run. Open `/Game/Maps/DebugMap` and run PIE or Standalone with a real `GameInstance`.
+1. Build `BertaDevKitHostEditor Win64 Development` with UE 5.9, then open `BertaDevKitHost.uproject` in **UnrealEditor.exe** with the machine's real D3D11 or D3D12 RHI. Do not use `-NullRHI` for this run. Open `/Game/Maps/DebugMap` and run PIE or Standalone with a real `GameInstance`.
 2. Use a 1920×1080 display or a visible 1920×1080 window whose contents visibly change throughout the run. A static or occluded source may not produce 30 frame callbacks per second. Record source type, actual `Get Frame Size`, RHI, GPU, resolution, and whether the captured source includes the Unreal viewport (self-capture changes the workload).
 3. In a temporary Level Blueprint or test actor, call `Get Display Capture Sources` (or `Get Window Capture Sources`), select the exact 1920×1080 source, then call `Start Desktop Capture` with `MaxFrameRate = 30`. Keep the returned session in a variable. Assign `Get Texture` to a visible material/UMG image so the render/upload path is exercised. Stop the session after the run. Do not add this temporary setup to the repository unless it becomes a durable test.
 4. Warm up for about five seconds. Measure **30 seconds**, and repeat three times. Run a matching 30-second baseline with the same animated source and scene but without starting capture. Avoid changing viewport resolution, graphics settings, or source content between passes.
@@ -29,7 +29,7 @@ Trace.Bookmark BertaCaptureEnd
 Trace.Stop
 ```
 
-The trace is written to Unreal's profiling trace directory; note the `.utrace` path reported by the console/log. Open it with `<UE_5.8>/Engine/Binaries/Win64/UnrealInsights.exe`. The Blueprint can issue these commands through `Execute Console Command` and two `Delay` nodes (5 seconds warm-up, 30 seconds sample) to keep the interval consistent. Use the same sequence for the baseline.
+The trace is written to Unreal's profiling trace directory; note the `.utrace` path reported by the console/log. Open it with `<UE_5.9>/Engine/Binaries/Win64/UnrealInsights.exe`. The Blueprint can issue these commands through `Execute Console Command` and two `Delay` nodes (5 seconds warm-up, 30 seconds sample) to keep the interval consistent. Use the same sequence for the baseline.
 
 In a separate PowerShell window, sample the Unreal process during the same interval. Select the actual Editor PID if more than one instance exists:
 
@@ -52,7 +52,7 @@ $editorProcess = Get-Process UnrealEditor | Sort-Object StartTime -Descending | 
 For allocation attribution, make a **separate** Editor run with memory tracing enabled from process startup. UE 5.8.2 defines the `Memory_Light` preset (`memtag,memalloc`) and accepts channel presets through `-trace=`. Launch the Editor with the same project and RHI as above:
 
 ```powershell
-& '<UE_5.8>\Engine\Binaries\Win64\UnrealEditor.exe' '<repo>\BertaDevKitHost\BertaDevKitHost.uproject' '-trace=default,Memory_Light' -tracefile
+& '<UE_5.9>\Engine\Binaries\Win64\UnrealEditor.exe' '<repo>\BertaDevKitHost\BertaDevKitHost.uproject' '-trace=default,Memory_Light' -tracefile
 ```
 
 `-tracefile` starts writing a trace file at launch in Unreal's profiling trace directory; open that `.utrace` in Unreal Insights after the run. Do not add `Memory_Light` later with `Trace.File`: allocation tracing must be active at startup for this measurement. Keep the main 30-second timing benchmark on `Trace.File cpu,gpu,frame,bookmark`; allocation tracing can perturb frame timings, so its run need not be mixed with the timing runs.

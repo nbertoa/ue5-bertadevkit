@@ -67,4 +67,5 @@ nav:
   - BertaBlackEyeCameraExt: bertablackeyecameraext/index.md
   - Development:
       - Overview: development/index.md
-      - Validation record: development/validation-2026-09-28.md
+      - Validation record (UE 5.9): development/validation-2026-12-22.md
+      - Validation record (UE 5.8): development/validation-2026-09-28.md

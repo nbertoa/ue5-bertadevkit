@@ -1,6 +1,6 @@
 # BertaComboGraphExt
 
-BertaComboGraphExt is an optional Unreal Engine 5.8 extension for a legitimate local Combo Graph `1.6.3+5.8` installation. It adds original BertaDevKit validation and adapters without replacing the graph, transition, animation, collision, cue, or ability runner.
+BertaComboGraphExt is an optional Unreal Engine 5.9 extension for a legitimate local Combo Graph `1.6.3+5.8` installation. It adds original BertaDevKit validation and adapters without replacing the graph, transition, animation, collision, cue, or ability runner.
 
 ## Daily tools
 

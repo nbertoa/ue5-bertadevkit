@@ -5,7 +5,7 @@ Begin by identifying which layer failed: plugin discovery, source registration, 
 ## Tags do not appear in the picker
 
 1. In **Edit → Plugins**, confirm **GAS Companion** and **BertaGASCompanionExt** are enabled, with the existing descriptor prerequisites satisfied. A plugin folder on disk is insufficient if it is disabled. The extension is disabled by default.
-2. If the commercial prerequisite is missing, install a licensed copy as a project or engine plugin recognized by UE 5.8. The public repository intentionally omits it. Do not copy commercial source into a public commit or remove the dependency to hide the setup problem.
+2. If the commercial prerequisite is missing, install a licensed copy as a project or engine plugin recognized by UE 5.9. The public repository intentionally omits it. Do not copy commercial source into a public commit or remove the dependency to hide the setup problem.
 3. Restart Editor after enabling the extension or editing tag INI files. Do not rely on hot reload to reconcile all serialized references or dictionary state.
 4. Inspect **Project Settings → Project → Gameplay Tags → Import Tags From Config**. Keep it enabled for this integration. See [import policy](architecture.md#import-policy) for the initial explicit-call/refresh distinction.
 5. Open **Manage Gameplay Tags** and search for the full name. Remove picker search text or metadata/category filters that may be hiding the family. A cue-specific picker is expected to restrict selections to the cue hierarchy.
@@ -78,7 +78,7 @@ If the dictionary matches but owned state differs, inspect the actual GAS granti
 
 ## Manual acceptance checklist
 
-These checks require Nicolas to launch UE 5.8 manually. They are **pending until observed**; static validation, MkDocs, and UBT do not pass them on his behalf.
+These checks require Nicolas to launch UE 5.9 manually. They are **pending until observed**; static validation, MkDocs, and UBT do not pass them on his behalf.
 
 1. With a licensed GAS Companion installation, enable **GAS Companion** and **BertaGASCompanionExt**, resolve prerequisites, and restart Editor.
 2. Open **Edit → Project Settings → Project → Gameplay Tags**, verify **Import Tags From Config**, then open **Manage Gameplay Tags**.

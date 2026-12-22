@@ -1,12 +1,12 @@
 # BertaSystemInfo
 
-BertaSystemInfo is an independent Unreal Engine 5.8 Runtime plugin that answers: “What hardware, devices, and environment are available right now?” It exposes read-only C++ and Blueprint queries and keeps no subsystem, settings, tick, polling loop, cache, or persistent callback.
+BertaSystemInfo is an independent Unreal Engine 5.9 Runtime plugin that answers: “What hardware, devices, and environment are available right now?” It exposes read-only C++ and Blueprint queries and keeps no subsystem, settings, tick, polling loop, cache, or persistent callback.
 
 It does not depend on BertaDevKit or BertaDualSense.
 
 ## Installation
 
-Copy the plugin into a UE 5.8 project, build, and enable it:
+Copy the plugin into a UE 5.9 project, build, and enable it:
 
 ```text
 BertaDevKitHost/Plugins/BertaSystemInfo/
@@ -78,4 +78,4 @@ For recording, callers may pair returned microphone metadata with a dedicated so
 
 ## Platform verification
 
-The repository verifies `BertaDevKitHostEditor Win64 Development` compilation with UE 5.8. Runtime values and device behavior require manual testing. The implementation uses UE Runtime abstractions and has no platform allowlist, but runtime behavior outside Win64 has not been verified and is not claimed.
+`BertaDevKitHostEditor Win64 Development` compilation was last verified with UE 5.8.2; UE 5.9 verification is pending. Runtime values and device behavior require manual testing. The implementation uses UE Runtime abstractions and has no platform allowlist, but runtime behavior outside Win64 has not been verified and is not claimed.

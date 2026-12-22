@@ -1,6 +1,6 @@
 # BertaSerial
 
-BertaSerial is a Win64 Runtime plugin for asynchronous Windows COM-port communication in Unreal Engine 5.8. It is intended for Arduino, ESP32, USB-to-serial adapters, sensors, instruments, and other R&D hardware prototypes.
+BertaSerial is a Win64 Runtime plugin for asynchronous Windows COM-port communication in Unreal Engine 5.9. It is intended for Arduino, ESP32, USB-to-serial adapters, sensors, instruments, and other R&D hardware prototypes.
 
 The plugin is an independent sibling: it has no dependency on BertaDevKit or another Berta plugin and can be copied by itself into `<YourProject>/Plugins/BertaSerial/`.
 
@@ -40,6 +40,6 @@ Recognizable device-removal errors close with `ConnectionLost`; other unrecovera
 
 ## Scope and verification
 
-BertaSerial requires Unreal Engine 5.8 and Win64. It uses native Windows SetupAPI and communications APIs and introduces no third-party library. It does not provide hotplug events, a text receive parser, protocol framing, Modbus, MIDI, HID, BLE, networking, or terminal emulation.
+BertaSerial requires Unreal Engine 5.9 and Win64. It uses native Windows SetupAPI and communications APIs and introduces no third-party library. It does not provide hotplug events, a text receive parser, protocol framing, Modbus, MIDI, HID, BLE, networking, or terminal emulation.
 
 The plugin is compile-verified with the Win64 development host. Manual hardware/runtime verification with a real adapter or paired virtual COM ports remains required.

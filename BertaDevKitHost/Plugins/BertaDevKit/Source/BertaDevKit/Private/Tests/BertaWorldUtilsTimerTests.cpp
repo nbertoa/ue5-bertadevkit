@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "Misc/AutomationTest.h"
 #include "TimerManager.h"
+#include "UObject/Package.h"
 #include "UObject/UObjectGlobals.h"
 
 namespace
@@ -71,7 +72,7 @@ bool FBertaDelayedActionInvalidContextTest::RunTest(const FString& Parameters)
 	}
 
 	const FTimerDynamicDelegate Callback = MakeCallback(Scope.World);
-	const UObject* Contexts[] = { nullptr, NewObject<UObject>() };
+	const UObject* Contexts[] = { nullptr, GetTransientPackage() };
 	for (const UObject* Context : Contexts)
 	{
 		const FTimerHandle PreviousHandle = Scope.SeedHandle();
