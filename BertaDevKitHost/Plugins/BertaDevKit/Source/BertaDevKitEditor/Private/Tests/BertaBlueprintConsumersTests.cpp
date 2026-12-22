@@ -20,13 +20,13 @@ bool FBertaBlueprintConsumersTest::RunTest(const FString& Parameters)
 	FBertaTestAssets::AddFunction(*Target, TEXT("DoWork"));
 	UBlueprint* Child = Assets.CreateBlueprint(TEXT("BP_Child"), Target->GeneratedClass);
 	UBlueprint* User = Assets.CreateBlueprint(TEXT("BP_User"), AActor::StaticClass());
-	FBertaTestAssets::AddCall(*User, *Target->GeneratedClass, TEXT("DoWork"));
+	FBertaTestAssets::AddCall(*User, Target->GeneratedClass, TEXT("DoWork"));
 	UBlueprint* ChildUser = Assets.CreateBlueprint(TEXT("BP_ChildUser"), AActor::StaticClass());
-	FBertaTestAssets::AddCall(*ChildUser, *Child->GeneratedClass, TEXT("DoWork"));
+	FBertaTestAssets::AddCall(*ChildUser, Child->GeneratedClass, TEXT("DoWork"));
 	UBlueprint* Unrelated = Assets.CreateBlueprint(TEXT("BP_Unrelated"), AActor::StaticClass());
 	UWorld* Map = Assets.CreateMap(TEXT("L_User"));
 	UBlueprint* LevelScript = Map->PersistentLevel->GetLevelScriptBlueprint();
-	FBertaTestAssets::AddCall(*LevelScript, *Target->GeneratedClass, TEXT("DoWork"));
+	FBertaTestAssets::AddCall(*LevelScript, Target->GeneratedClass, TEXT("DoWork"));
 	if (!TestTrue(TEXT("Assets are saved"), Assets.SaveAll()))
 	{
 		return false;
@@ -65,9 +65,9 @@ bool FBertaBlueprintAuditUsesTest::RunTest(const FString& Parameters)
 	FBertaTestAssets::AddFunction(*Target, TEXT("NeverCalled"));
 	UBlueprint* Child = Assets.CreateBlueprint(TEXT("BP_Child"), Target->GeneratedClass);
 	UBlueprint* User = Assets.CreateBlueprint(TEXT("BP_User"), AActor::StaticClass());
-	FBertaTestAssets::AddCall(*User, *Target->GeneratedClass, TEXT("CalledDirectly"));
+	FBertaTestAssets::AddCall(*User, Target->GeneratedClass, TEXT("CalledDirectly"));
 	UBlueprint* ChildUser = Assets.CreateBlueprint(TEXT("BP_ChildUser"), AActor::StaticClass());
-	FBertaTestAssets::AddCall(*ChildUser, *Child->GeneratedClass, TEXT("CalledThroughChild"));
+	FBertaTestAssets::AddCall(*ChildUser, Child->GeneratedClass, TEXT("CalledThroughChild"));
 	if (!TestTrue(TEXT("Assets are saved"), Assets.SaveAll()))
 	{
 		return false;

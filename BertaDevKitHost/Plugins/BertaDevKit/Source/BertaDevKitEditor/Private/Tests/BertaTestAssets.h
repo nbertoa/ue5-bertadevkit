@@ -31,7 +31,7 @@ public:
 	static void AddFunction(UBlueprint& Blueprint, const TCHAR* Name);
 
 	/** Adds a call to a function of another class. The Blueprint must not be compiled, because the target is not connected. */
-	static void AddCall(UBlueprint& Blueprint, UClass& FunctionOwner, const TCHAR* FunctionName);
+	static void AddCall(UBlueprint& Blueprint, UClass* FunctionOwner, const TCHAR* FunctionName);
 
 private:
 	UPackage* CreateAssetPackage(const TCHAR* Name) const;

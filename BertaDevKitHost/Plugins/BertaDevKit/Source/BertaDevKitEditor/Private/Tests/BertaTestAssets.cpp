@@ -5,6 +5,7 @@
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetRegistry/IAssetRegistry.h"
 #include "EdGraph/EdGraph.h"
+#include "EdGraph/EdGraphPin.h"
 #include "EdGraphSchema_K2.h"
 #include "Engine/Blueprint.h"
 #include "Engine/World.h"
@@ -41,7 +42,8 @@ FBertaTestAssets::~FBertaTestAssets()
 		}
 		// Release the file handles before the directory is deleted.
 		ResetLoaders(Package);
-		Package->ClearDirtyFlag();
+		// Unlike ClearDirtyFlag, this notifies the editor, which otherwise looks for the package after it is unmounted.
+		Package->SetDirtyFlag(false);
 		Asset->ClearFlags(RF_Public | RF_Standalone);
 	}
 	Assets.Reset();
@@ -106,16 +108,19 @@ void FBertaTestAssets::AddFunction(UBlueprint& Blueprint, const TCHAR* Name)
 	FKismetEditorUtilities::CompileBlueprint(&Blueprint);
 }
 
-void FBertaTestAssets::AddCall(UBlueprint& Blueprint, UClass& FunctionOwner, const TCHAR* FunctionName)
+void FBertaTestAssets::AddCall(UBlueprint& Blueprint, UClass* FunctionOwner, const TCHAR* FunctionName)
 {
 	UEdGraph* Graph = FBlueprintEditorUtils::FindEventGraph(&Blueprint);
 	check(Graph);
 	UK2Node_CallFunction* Call = NewObject<UK2Node_CallFunction>(Graph);
-	Call->FunctionReference.SetExternalMember(FunctionName, &FunctionOwner);
+	Call->FunctionReference.SetExternalMember(FunctionName, FunctionOwner);
 	Graph->AddNode(Call, false, false);
 	Call->CreateNewGuid();
 	Call->PostPlacedNewNode();
 	Call->AllocateDefaultPins();
+	// New pins use the class that declares the function. Keep the given owner, as in a Blueprint saved before the
+	// function moved to a parent class, so that a call through a child class does not reference the parent.
+	Call->FindPinChecked(UEdGraphSchema_K2::PN_Self)->PinType.PinSubCategoryObject = FunctionOwner;
 }
 
 #endif

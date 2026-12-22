@@ -130,7 +130,8 @@ try {
     # plus the other six base plugins. Keep this list in sync when adding a test branch or plugin.
     $testPrefixes = @(
         'BertaDevKit.Actor', 'BertaDevKit.AI', 'BertaDevKit.AssetCleaner', 'BertaDevKit.AssetInsights',
-        'BertaDevKit.AssetNaming', 'BertaDevKit.Audio', 'BertaDevKit.BlueprintAudit', 'BertaDevKit.Collision',
+        'BertaDevKit.AssetNaming', 'BertaDevKit.Audio', 'BertaDevKit.BlueprintAudit',
+        'BertaDevKit.BlueprintConsumers', 'BertaDevKit.Collision',
         'BertaDevKit.Component', 'BertaDevKit.Controller', 'BertaDevKit.DelegateInspector', 'BertaDevKit.Editor',
         'BertaDevKit.Localization', 'BertaDevKit.Math', 'BertaDevKit.ObjectGraph', 'BertaDevKit.TickGraph',
         'BertaDevKit.UI', 'BertaDevKit.World',
