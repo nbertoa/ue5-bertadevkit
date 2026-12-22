@@ -66,6 +66,19 @@ bool FBertaAssetCleanerGraphTest::RunTest(const FString& Parameters)
 	{ TArray Records{ MakePackage(TEXT("/Game/Map"), true), MakePackage(TEXT("/Game/A")), MakePackage(TEXT("/Game/B")) }; AddDependency(Records, TEXT("/Game/Map"), TEXT("/Game/A")); AddDependency(Records, TEXT("/Game/A"), TEXT("/Game/B")); const auto R = FBertaAssetCleaner::AnalyzePackageGraph(Records); TestEqual(TEXT("Protected root keeps dependencies live"), R.OrphanPackages.Num(), 0); }
 	{ TArray Records{ MakePackage(TEXT("/Game/A")), MakePackage(TEXT("/Game/B")) }; AddDependency(Records, TEXT("/Game/A"), TEXT("/Game/B")); AddDependency(Records, TEXT("/Game/A"), TEXT("/Game/Outside")); const auto R = FBertaAssetCleaner::AnalyzePackageGraph(Records); TestEqual(TEXT("Outgoing external dependency does not anchor source"), R.OrphanPackages.Num(), 2); Records[0].bDependencyQuerySucceeded = false; const auto Failed = FBertaAssetCleaner::AnalyzePackageGraph(Records); TestFalse(TEXT("Failed graph query is incomplete"), Failed.bComplete); TestEqual(TEXT("Incomplete graph has no deletion candidates"), Failed.OrphanPackages.Num(), 0); }
 	{ TArray Records{ MakePackage(TEXT("/Game/A")), MakePackage(TEXT("/Game/B"), false, true) }; AddDependency(Records, TEXT("/Game/A"), TEXT("/Game/A")); const auto R = FBertaAssetCleaner::AnalyzePackageGraph(Records); TestContains(*this, TEXT("Self reference remains orphan"), R.OrphanPackages, TEXT("/Game/A"), true); TestContains(*this, TEXT("Skipped package never orphan"), R.OrphanPackages, TEXT("/Game/B"), false); }
+	{
+		// A and C only connect through their shared dependency B. D and E are a separate group.
+		TArray Records{ MakePackage(TEXT("/Game/A")), MakePackage(TEXT("/Game/B")), MakePackage(TEXT("/Game/C")), MakePackage(TEXT("/Game/D")), MakePackage(TEXT("/Game/E")) };
+		AddDependency(Records, TEXT("/Game/A"), TEXT("/Game/B"));
+		AddDependency(Records, TEXT("/Game/C"), TEXT("/Game/B"));
+		AddDependency(Records, TEXT("/Game/E"), TEXT("/Game/D"));
+		const FBertaAssetCleanerGraphAnalysis Analysis = FBertaAssetCleaner::AnalyzePackageGraph(Records);
+		if (TestEqual(TEXT("Unconnected orphans stay in separate groups"), Analysis.OrphanGroups.Num(), 2))
+		{
+			TestTrue(TEXT("Shared dependency joins its users"), Analysis.OrphanGroups[0] == TArray<FName>{ TEXT("/Game/A"), TEXT("/Game/B"), TEXT("/Game/C") });
+			TestTrue(TEXT("Second group is sorted by package name"), Analysis.OrphanGroups[1] == TArray<FName>{ TEXT("/Game/D"), TEXT("/Game/E") });
+		}
+	}
 	return true;
 }
 
