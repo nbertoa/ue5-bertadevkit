@@ -18,7 +18,7 @@ bool FBertaWorldUtilsDebugInvalidContextTest::RunTest(const FString& Parameters)
 		UBertaWorldUtils::GetWorldDebugSummary(nullptr),
 		FString(TEXT("World: None")));
 
-	const UObject* ObjectWithoutWorld = NewObject<UObject>();
+	const UObject* ObjectWithoutWorld = GetTransientPackage();
 	TestEqual(TEXT("An object without a world does not use a global fallback"),
 		UBertaWorldUtils::GetWorldDebugSummary(ObjectWithoutWorld),
 		FString(TEXT("World: None")));

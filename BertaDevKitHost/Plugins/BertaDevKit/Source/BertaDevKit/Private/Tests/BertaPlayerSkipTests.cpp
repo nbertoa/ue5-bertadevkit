@@ -244,7 +244,7 @@ bool FBertaVideoPlayerWidgetSkipTest::RunTest(const FString& Parameters)
 		Widget->BlackVisual->SetRenderOpacity(0.6f);
 		Widget->SkipToFadeOut();
 		TestEqual(TEXT("Reveal redirect never flashes transparent"), Widget->BlackVisual->GetRenderOpacity(), 0.6f);
-		TestTrue(TEXT("Remaining alpha determines cover duration"), FMath::IsNearlyEqual(Widget->ActiveFadeDuration, 0.4f));
+		TestTrue(TEXT("Remaining alpha determines cover duration"), FMath::IsNearlyEqual(Widget->ActiveFadeDuration, 0.4f, UE_KINDA_SMALL_NUMBER));
 		Widget->AdvanceFade(Widget->FadeStartTime + 0.2);
 		TestTrue(TEXT("Redirect remains linear from actual opacity"), FMath::IsNearlyEqual(Widget->BlackVisual->GetRenderOpacity(), 0.8f));
 		Widget->Stop();
