@@ -279,13 +279,15 @@ void UBertaDesktopCaptureSession::UploadFrame(
 			0,
 			static_cast<uint32>(Size.X),
 			static_cast<uint32>(Size.Y));
+	// Read the pointer before the call: argument evaluation order is unspecified, and the callback capture moves Pixels.
+	uint8* const PixelData = Pixels->GetData();
 	Texture->UpdateTextureRegions(
 		0,
 		1,
 		&Region.Get(),
 		static_cast<uint32>(Size.X) * 4u,
 		4,
-		Pixels->GetData(),
+		PixelData,
 		[Pixels = MoveTemp(Pixels), Region, WeakThis](uint8*, const FUpdateTextureRegion2D*) mutable
 		{
 			Pixels.Reset();
