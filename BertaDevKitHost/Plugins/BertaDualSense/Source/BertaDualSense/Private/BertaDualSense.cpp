@@ -1628,4 +1628,195 @@ bool FBertaDualSenseOpenRetryTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Shutdown clears retry state"), Retries.CanAttempt(SecondId, StartSeconds));
 	return true;
 }
+
+namespace
+{
+	class FRecordingMessageHandler final : public FGenericApplicationMessageHandler
+	{
+	public:
+		virtual bool OnControllerButtonPressed(FGamepadKeyNames::Type Key, FPlatformUserId, FInputDeviceId, bool bRepeat) override
+		{
+			if (!bRepeat)
+			{
+				Pressed.Add(Key);
+			}
+			return true;
+		}
+
+		virtual bool OnControllerButtonReleased(FGamepadKeyNames::Type Key, FPlatformUserId, FInputDeviceId, bool) override
+		{
+			Released.Add(Key);
+			return true;
+		}
+
+		virtual bool OnControllerAnalog(FGamepadKeyNames::Type Key, FPlatformUserId, FInputDeviceId, float Value) override
+		{
+			Analog.Add(Key, Value);
+			return true;
+		}
+
+		TArray<FName> Pressed;
+		TArray<FName> Released;
+		TMap<FName, float> Analog;
+	};
+
+	/** SDL software controller that identifies as a DualSense and records what the plugin sends to it. */
+	struct FVirtualDualSense
+	{
+		explicit FVirtualDualSense(const Uint16 ProductId)
+		{
+			static constexpr SDL_VirtualJoystickTouchpadDesc Touchpad = { 2, {} };
+			SDL_VirtualJoystickDesc Description;
+			SDL_INIT_INTERFACE(&Description);
+			Description.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+			Description.vendor_id = SonyVendorId;
+			Description.product_id = ProductId;
+			Description.naxes = SDL_GAMEPAD_AXIS_COUNT;
+			Description.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+			Description.ntouchpads = 1;
+			Description.touchpads = &Touchpad;
+			Description.name = "Berta Virtual DualSense";
+			Description.userdata = this;
+			Description.Rumble = [](void* UserData, const Uint16 Low, const Uint16 High)
+			{
+				FVirtualDualSense& Self = *static_cast<FVirtualDualSense*>(UserData);
+				Self.LowRumble = Low;
+				Self.HighRumble = High;
+				return true;
+			};
+			Description.SetLED = [](void* UserData, const Uint8 Red, const Uint8 Green, const Uint8 Blue)
+			{
+				static_cast<FVirtualDualSense*>(UserData)->Light = FColor(Red, Green, Blue);
+				return true;
+			};
+			Description.SendEffect = [](void* UserData, const void* Data, const int Size)
+			{
+				static_cast<FVirtualDualSense*>(UserData)->Effect = TArray<Uint8>(static_cast<const Uint8*>(Data), Size);
+				return true;
+			};
+			InstanceId = SDL_AttachVirtualJoystick(&Description);
+		}
+
+		~FVirtualDualSense() { Detach(); }
+		UE_NONCOPYABLE(FVirtualDualSense);
+
+		void Detach()
+		{
+			if (InstanceId != 0)
+			{
+				SDL_DetachVirtualJoystick(InstanceId);
+				InstanceId = 0;
+			}
+		}
+
+		SDL_Joystick* GetJoystick() const { return SDL_GetJoystickFromID(InstanceId); }
+
+		SDL_JoystickID InstanceId = 0;
+		Uint16 LowRumble = 0;
+		Uint16 HighRumble = 0;
+		FColor Light = FColor::Black;
+		TArray<Uint8> Effect;
+	};
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBertaDualSenseVirtualInputTest,
+	"BertaDualSense.VirtualController.Input",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FBertaDualSenseVirtualInputTest::RunTest(const FString& Parameters)
+{
+	FVirtualDualSense Controller(DualSenseEdgeProductId);
+	if (!TestTrue(TEXT("The virtual controller is attached"), Controller.InstanceId != 0))
+	{
+		return false;
+	}
+
+	const TSharedRef<FRecordingMessageHandler> Messages = MakeShared<FRecordingMessageHandler>();
+	FBertaDualSenseInputDevice Device(Messages);
+	Device.Tick(0.0f);
+	SDL_Joystick* Joystick = Controller.GetJoystick();
+	if (!TestNotNull(TEXT("The plugin opens the controller"), Joystick))
+	{
+		return false;
+	}
+
+	TArray<FBertaDualSenseDeviceInfo> Devices;
+	Device.AppendConnectedDevices(Devices);
+	const FBertaDualSenseDeviceInfo* Info = Devices.FindByPredicate([](const FBertaDualSenseDeviceInfo& Candidate)
+	{
+		return Candidate.Name == TEXT("Berta Virtual DualSense");
+	});
+	if (TestNotNull(TEXT("The controller is listed"), Info))
+	{
+		TestEqual(TEXT("The Edge model is recognized"), Info->Model, EBertaDualSenseModel::DualSenseEdge);
+		TestTrue(TEXT("The touchpad is recognized"), Info->bHasTouchpad);
+	}
+
+	SDL_SetJoystickVirtualButton(Joystick, SDL_GAMEPAD_BUTTON_SOUTH, true);
+	SDL_SetJoystickVirtualButton(Joystick, SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1, true);
+	SDL_SetJoystickVirtualAxis(Joystick, SDL_GAMEPAD_AXIS_LEFTX, SDL_JOYSTICK_AXIS_MAX);
+	SDL_SetJoystickVirtualAxis(Joystick, SDL_GAMEPAD_AXIS_LEFTY, SDL_JOYSTICK_AXIS_MAX);
+	SDL_SetJoystickVirtualTouchpad(Joystick, 0, 0, true, 0.25f, 0.75f, 1.0f);
+	Device.Tick(0.0f);
+	Device.SendControllerEvents();
+	TestTrue(TEXT("Cross is pressed"), Messages->Pressed.Contains(FGamepadKeyNames::FaceButtonBottom));
+	TestTrue(TEXT("The Edge paddle is pressed"), Messages->Pressed.Contains(EdgeButtonKeys[0]));
+	TestTrue(TEXT("The touchpad is touched"), Messages->Pressed.Contains(FGamepadKeyNames::SpecialLeft_Touched));
+	TestFalse(TEXT("Circle is not pressed"), Messages->Pressed.Contains(FGamepadKeyNames::FaceButtonRight));
+	TestEqual(TEXT("The left stick points right"), Messages->Analog.FindRef(FGamepadKeyNames::LeftAnalogX), 1.0f);
+	TestEqual(TEXT("SDL's downward Y becomes negative in Unreal"), Messages->Analog.FindRef(FGamepadKeyNames::LeftAnalogY), -1.0f);
+
+	// Disconnecting must release what is still held.
+	Controller.Detach();
+	Device.Tick(0.0f);
+	TestTrue(TEXT("Cross is released on disconnect"), Messages->Released.Contains(FGamepadKeyNames::FaceButtonBottom));
+	TestTrue(TEXT("The Edge paddle is released on disconnect"), Messages->Released.Contains(EdgeButtonKeys[0]));
+	TestTrue(TEXT("The touchpad is released on disconnect"), Messages->Released.Contains(FGamepadKeyNames::SpecialLeft_Touched));
+	TestEqual(TEXT("The left stick is centered on disconnect"), Messages->Analog.FindRef(FGamepadKeyNames::LeftAnalogX), 0.0f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBertaDualSenseVirtualOutputTest,
+	"BertaDualSense.VirtualController.Output",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FBertaDualSenseVirtualOutputTest::RunTest(const FString& Parameters)
+{
+	FVirtualDualSense Controller(DualSenseProductId);
+	const TSharedRef<FRecordingMessageHandler> Messages = MakeShared<FRecordingMessageHandler>();
+	FBertaDualSenseInputDevice Device(Messages);
+	Device.Tick(0.0f);
+	TArray<FBertaDualSenseDeviceInfo> Devices;
+	Device.AppendConnectedDevices(Devices);
+	const FBertaDualSenseDeviceInfo* Info = Devices.FindByPredicate([](const FBertaDualSenseDeviceInfo& Candidate)
+	{
+		return Candidate.Name == TEXT("Berta Virtual DualSense");
+	});
+	if (!TestNotNull(TEXT("The controller is listed"), Info))
+	{
+		return false;
+	}
+
+	TestTrue(TEXT("The light color is accepted"), Device.SetLightColorForDevice(Info->Device, FColor(10, 20, 30)));
+	TestEqual(TEXT("The light color reaches the controller"), Controller.Light, FColor(10, 20, 30));
+
+	TestTrue(TEXT("The microphone light is accepted"), Device.SetMicrophoneLedForDevice(Info->Device, true));
+	if (TestEqual(TEXT("The full effect report is sent"), Controller.Effect.Num(), static_cast<int32>(sizeof(FPS5EffectsState))))
+	{
+		const FPS5EffectsState& Effect = *reinterpret_cast<const FPS5EffectsState*>(Controller.Effect.GetData());
+		TestEqual(TEXT("Only the microphone light is enabled"), static_cast<int32>(Effect.EnableBits2), static_cast<int32>(EnableMicLight));
+		TestEqual(TEXT("The microphone light is on"), static_cast<int32>(Effect.MicLightMode), 1);
+		TestEqual(TEXT("The triggers are not changed"), static_cast<int32>(Effect.EnableBits1), 0);
+	}
+
+	Controller.Effect.Reset();
+	Device.Shutdown();
+	if (TestEqual(TEXT("Shutdown sends a final effect report"), Controller.Effect.Num(), static_cast<int32>(sizeof(FPS5EffectsState))))
+	{
+		const FPS5EffectsState& Effect = *reinterpret_cast<const FPS5EffectsState*>(Controller.Effect.GetData());
+		TestEqual(TEXT("Shutdown turns the microphone light off"), static_cast<int32>(Effect.MicLightMode), 0);
+	}
+	return true;
+}
+
 #endif
