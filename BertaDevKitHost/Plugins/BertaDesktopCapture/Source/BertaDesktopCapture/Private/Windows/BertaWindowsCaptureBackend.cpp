@@ -1,6 +1,7 @@
 #include "Windows/BertaWindowsCaptureBackend.h"
 
 #include "ProfilingDebugging/CpuProfilerTrace.h"
+#include "BertaCaptureFrameLimiter.h"
 #include "BertaDesktopCapture.h"
 #include "BertaDesktopCaptureDispatcher.h"
 #include "BertaDesktopCaptureFrameUtils.h"
@@ -253,7 +254,7 @@ namespace BertaDesktopCapture::Private
 			const TSharedRef<FBertaDesktopCaptureDispatcher, ESPMode::ThreadSafe>& InDispatcher)
 			: Dispatcher(InDispatcher)
 			, CurrentSize(InInitialSize)
-			, MinimumFrameInterval(1.0 / static_cast<double>(InMaxFrameRate))
+			, FrameLimiter(InMaxFrameRate)
 		{
 		}
 
@@ -319,7 +320,7 @@ namespace BertaDesktopCapture::Private
 				}
 
 				CurrentSize = NewSize;
-				bHasAcceptedFrame = false;
+				FrameLimiter.Reset();
 				if (TSharedPtr<FBertaDesktopCaptureDispatcher, ESPMode::ThreadSafe> Target = Dispatcher.Pin())
 				{
 					Target->PublishSizeChanged(NewSize);
@@ -328,7 +329,7 @@ namespace BertaDesktopCapture::Private
 			}
 
 			const double Now = FPlatformTime::Seconds();
-			if (bHasAcceptedFrame && Now - LastAcceptedFrameTime < MinimumFrameInterval)
+			if (!FrameLimiter.ShouldAccept(Now))
 			{
 				TRACE_CPUPROFILER_EVENT_SCOPE(BertaDesktopCapture_RateLimited);
 				CloseInspectable(Frame.Get());
@@ -398,8 +399,7 @@ namespace BertaDesktopCapture::Private
 			}
 
 			TRACE_CPUPROFILER_EVENT_SCOPE(BertaDesktopCapture_AcceptedFrame);
-			bHasAcceptedFrame = true;
-			LastAcceptedFrameTime = Now;
+			FrameLimiter.MarkAccepted(Now);
 			if (TSharedPtr<FBertaDesktopCaptureDispatcher, ESPMode::ThreadSafe> Target = Dispatcher.Pin())
 			{
 				Target->PublishFrame(CurrentSize, MoveTemp(Pixels));
@@ -473,9 +473,7 @@ namespace BertaDesktopCapture::Private
 		ComPtr<IDirect3D11CaptureFramePool> FramePool;
 		ComPtr<ID3D11Texture2D> StagingTexture;
 		FIntPoint CurrentSize;
-		double MinimumFrameInterval = 0.0;
-		double LastAcceptedFrameTime = 0.0;
-		bool bHasAcceptedFrame = false;
+		FBertaCaptureFrameLimiter FrameLimiter;
 		bool bActive = false;
 		bool bTerminalSignaled = false;
 	};

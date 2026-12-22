@@ -1,6 +1,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "BertaCaptureFrameLimiter.h"
 #include "BertaDesktopCaptureFrameUtils.h"
+#include "Math/RandomStream.h"
 #include "Misc/AutomationTest.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
@@ -25,6 +27,46 @@ bool FBertaDesktopCaptureRowCopyTest::RunTest(const FString& Parameters)
 	Expected.Append(Source.GetData(), 12);
 	Expected.Append(Source.GetData() + 16, 12);
 	TestTrue(TEXT("Padding bytes are omitted and row order is preserved"), Actual == Expected);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FBertaDesktopCaptureFrameLimiterTest,
+	"BertaDesktopCapture.FrameLimiter.KeepsAverageRate",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::SmokeFilter)
+
+bool FBertaDesktopCaptureFrameLimiterTest::RunTest(const FString& Parameters)
+{
+	constexpr double SourceFrameRate = 63.0;
+	constexpr int32 Seconds = 20;
+	for (const int32 MaxFrameRate : { 10, 30, 60 })
+	{
+		FBertaCaptureFrameLimiter Limiter(MaxFrameRate);
+		FRandomStream Jitter(1);
+		int32 Accepted = 0;
+		for (int32 Frame = 0; Frame < SourceFrameRate * Seconds; ++Frame)
+		{
+			const double Now = 100.0 + Frame / SourceFrameRate + Jitter.FRandRange(-0.002f, 0.002f);
+			if (Limiter.ShouldAccept(Now))
+			{
+				Limiter.MarkAccepted(Now);
+				++Accepted;
+			}
+		}
+		const double Rate = static_cast<double>(Accepted) / Seconds;
+		TestTrue(
+			*FString::Printf(TEXT("A limit of %d keeps %.1f frames per second"), MaxFrameRate, Rate),
+			Rate >= MaxFrameRate * 0.97 && Rate <= MaxFrameRate + 0.1);
+	}
+
+	FBertaCaptureFrameLimiter Limiter(10);
+	Limiter.MarkAccepted(100.0);
+	TestFalse(TEXT("An early frame is dropped"), Limiter.ShouldAccept(100.05));
+	TestTrue(TEXT("A frame after a pause is accepted"), Limiter.ShouldAccept(105.0));
+	Limiter.MarkAccepted(105.0);
+	TestFalse(TEXT("A pause does not cause a burst"), Limiter.ShouldAccept(105.05));
+	Limiter.Reset();
+	TestTrue(TEXT("The first frame after a reset is accepted"), Limiter.ShouldAccept(105.05));
 	return true;
 }
 
