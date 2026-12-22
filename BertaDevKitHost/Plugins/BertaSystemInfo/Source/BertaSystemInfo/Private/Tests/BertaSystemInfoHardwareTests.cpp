@@ -2,6 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Misc/App.h"
 #include "Misc/AutomationTest.h"
 
 // These run against the real machine, so they check relations that hold on any hardware instead of exact values.
@@ -62,7 +63,9 @@ bool FBertaSystemInfoDisplaysTest::RunTest(const FString& Parameters)
 	{
 		TestTrue(TEXT("It is marked as primary"), Primary.bIsPrimary);
 		TestTrue(TEXT("It is in the display list"), Ids.Contains(Primary.Id));
-		TestTrue(TEXT("Its modes are available"), UBertaSystemInfoBlueprintLibrary::GetAvailableDisplayModes(Primary.Id, Modes) && !Modes.IsEmpty());
+		// The modes come from the graphics device, so a process without rendering has none.
+		const bool bHasModes = UBertaSystemInfoBlueprintLibrary::GetAvailableDisplayModes(Primary.Id, Modes) && !Modes.IsEmpty();
+		TestEqual(TEXT("Its modes are available when the process can render"), bHasModes, FApp::CanEverRender());
 	}
 	return true;
 }
