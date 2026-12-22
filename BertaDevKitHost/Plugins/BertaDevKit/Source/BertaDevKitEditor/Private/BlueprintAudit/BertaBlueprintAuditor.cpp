@@ -1,15 +1,12 @@
 #include "BlueprintAudit/BertaBlueprintAuditor.h"
 #include "BlueprintAudit/BertaBlueprintAuditMetrics.h"
+#include "BlueprintConsumers/BertaBlueprintConsumers.h"
 
 #include "Log/BertaDevKitEditorLog.h"
 
-#include "AssetRegistry/AssetRegistryModule.h"
 #include "EdGraph/EdGraph.h"
 #include "EdGraph/EdGraphPin.h"
 #include "Engine/Blueprint.h"
-#include "Engine/Level.h"
-#include "Engine/LevelScriptBlueprint.h"
-#include "Engine/World.h"
 #include "Framework/Notifications/NotificationManager.h"
 #include "K2Node_CallFunction.h"
 #include "K2Node_CreateDelegate.h"
@@ -22,6 +19,7 @@
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "Logging/MessageLog.h"
 #include "Logging/TokenizedMessage.h"
+#include "Misc/ScopedSlowTask.h"
 #include "Misc/UObjectToken.h"
 #include "UObject/UnrealType.h"
 #include "Widgets/Notifications/SNotificationList.h"
@@ -49,6 +47,12 @@ namespace
 		{
 			Item->SetCompletionState(State);
 		}
+	}
+
+	void NotifyCanceledBeforeAudit()
+	{
+		UE_LOG(LogBertaDevKitEditor, Log, TEXT("[BlueprintAudit] Canceled while loading. Nothing was audited."));
+		Notify(NSLOCTEXT("BertaDevKit", "BlueprintAuditCanceledLoading", "Blueprint Audit canceled. Nothing was audited."), SNotificationItem::CS_None);
 	}
 
 	bool IsBlueprintAuditProjectAsset(const FAssetData& Asset)
@@ -208,63 +212,28 @@ namespace
 		}
 		return true;
 	}
-
-	void GatherProjectBlueprints(TArray<UBlueprint*>& OutBlueprints, bool& bOutComplete)
-	{
-		bOutComplete = true;
-		IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
-		FARFilter Filter;
-		Filter.bRecursivePaths = true;
-		Filter.bRecursiveClasses = true;
-		Filter.PackagePaths.Add(TEXT("/Game"));
-		Filter.ClassPaths.Add(UBlueprint::StaticClass()->GetClassPathName());
-		TArray<FAssetData> Assets;
-		Registry.GetAssets(Filter, Assets);
-		for (const FAssetData& Asset : Assets)
-		{
-			if (UBlueprint* Blueprint = Cast<UBlueprint>(Asset.GetAsset()))
-			{
-				OutBlueprints.AddUnique(Blueprint);
-			}
-			else
-			{
-				bOutComplete = false;
-				UE_LOG(LogBertaDevKitEditor, Warning, TEXT("[BlueprintAudit] Unable to load Blueprint reference consumer: %s"), *Asset.GetSoftObjectPath().ToString());
-			}
-		}
-		// Level script Blueprints are embedded in map packages, not standalone Blueprint assets.
-		FARFilter WorldFilter;
-		WorldFilter.bRecursivePaths = true;
-		WorldFilter.PackagePaths.Add(TEXT("/Game"));
-		WorldFilter.ClassPaths.Add(UWorld::StaticClass()->GetClassPathName());
-		Assets.Reset();
-		Registry.GetAssets(WorldFilter, Assets);
-		for (const FAssetData& Asset : Assets)
-		{
-			UWorld* World = Cast<UWorld>(Asset.GetAsset());
-			if (!World || !World->PersistentLevel)
-			{
-				bOutComplete = false;
-				continue;
-			}
-			if (ULevelScriptBlueprint* LevelBlueprint = World->PersistentLevel->GetLevelScriptBlueprint(true))
-			{
-				OutBlueprints.AddUnique(LevelBlueprint);
-			}
-		}
-	}
 }
 
 void FBertaBlueprintAuditor::Audit(const TArray<FAssetData>& Assets)
 {
 	TArray<UBlueprint*> Targets;
-	for (const FAssetData& Asset : Assets)
 	{
-		if (IsBlueprintAuditProjectAsset(Asset))
+		FScopedSlowTask Progress(Assets.Num(), NSLOCTEXT("BertaDevKit", "BlueprintAuditLoadingTargets", "Blueprint Audit: loading the selection..."));
+		Progress.MakeDialogDelayed(0.5f, true);
+		for (const FAssetData& Asset : Assets)
 		{
-			if (UBlueprint* Blueprint = Cast<UBlueprint>(Asset.GetAsset()))
+			if (Progress.ShouldCancel())
 			{
-				Targets.AddUnique(Blueprint);
+				NotifyCanceledBeforeAudit();
+				return;
+			}
+			Progress.EnterProgressFrame(1.0f, FText::FromName(Asset.PackageName));
+			if (IsBlueprintAuditProjectAsset(Asset))
+			{
+				if (UBlueprint* Blueprint = Cast<UBlueprint>(Asset.GetAsset()))
+				{
+					Targets.AddUnique(Blueprint);
+				}
 			}
 		}
 	}
@@ -274,17 +243,46 @@ void FBertaBlueprintAuditor::Audit(const TArray<FAssetData>& Assets)
 		return;
 	}
 
-	TArray<UBlueprint*> Consumers;
-	bool bReferenceUniverseComplete = false;
-	GatherProjectBlueprints(Consumers, bReferenceUniverseComplete);
+	TSet<FName> TargetPackages;
+	for (const UBlueprint* Target : Targets)
+	{
+		TargetPackages.Add(Target->GetPackage()->GetFName());
+	}
+	BertaBlueprintConsumers::FConsumers LoadedConsumers;
+	switch (BertaBlueprintConsumers::Load(
+		TargetPackages,
+		BertaBlueprintConsumers::EReach::ThroughBlueprints,
+		NSLOCTEXT("BertaDevKit", "BlueprintAuditLoading", "Blueprint Audit: loading Blueprints that can use the selection..."),
+		LoadedConsumers))
+	{
+	case BertaBlueprintConsumers::ELoadResult::RegistryNotReady:
+		Notify(NSLOCTEXT("BertaDevKit", "BlueprintAuditRegistryNotReady", "Blueprint Audit: the Asset Registry is still scanning. Try again when it finishes."), SNotificationItem::CS_None);
+		return;
+	case BertaBlueprintConsumers::ELoadResult::Canceled:
+		NotifyCanceledBeforeAudit();
+		return;
+	case BertaBlueprintConsumers::ELoadResult::Completed:
+		break;
+	}
+	const TArray<UBlueprint*>& Consumers = LoadedConsumers.Blueprints;
+	bool bReferenceUniverseComplete = LoadedConsumers.LoadFailures == 0;
 	int32 UnusedVariables = 0, UnusedFunctions = 0, PrivateCandidates = 0, ProtectedCandidates = 0, LocalCandidates = 0, ConstCandidates = 0, PureCandidates = 0, UnusedInputs = 0, MaintainabilityReviews = 0, Skipped = 0;
 	FMessageLog MessageLog(BlueprintAuditLogName);
 	MessageLog.NewPage(FText::Format(NSLOCTEXT("BertaDevKit", "BlueprintAuditPage", "Blueprint Audit {0}"), FText::AsDateTime(FDateTime::Now())));
 	UE_LOG(LogBertaDevKitEditor, Log, TEXT("[BlueprintAudit] Started: %d target Blueprint(s), %d reference consumer(s), universe complete: %s."), Targets.Num(), Consumers.Num(), bReferenceUniverseComplete ? TEXT("true") : TEXT("false"));
 
+	FScopedSlowTask Progress(Targets.Num(), NSLOCTEXT("BertaDevKit", "BlueprintAuditAnalyzing", "Blueprint Audit: analyzing..."));
+	Progress.MakeDialogDelayed(0.5f, true);
+	int32 ProcessedTargets = 0;
 	for (UBlueprint* Target : Targets)
 	{
-		if (!Target || !Target->SkeletonGeneratedClass)
+		if (Progress.ShouldCancel())
+		{
+			break;
+		}
+		Progress.EnterProgressFrame(1.0f, FText::FromString(Target->GetName()));
+		++ProcessedTargets;
+		if (!Target->SkeletonGeneratedClass)
 		{
 			++Skipped;
 			continue;
@@ -498,8 +496,21 @@ void FBertaBlueprintAuditor::Audit(const TArray<FAssetData>& Assets)
 			}
 		}
 	}
+	const bool bCanceled = ProcessedTargets < Targets.Num();
 	const int32 Findings = UnusedVariables + UnusedFunctions + PrivateCandidates + ProtectedCandidates + LocalCandidates + ConstCandidates + PureCandidates + UnusedInputs + MaintainabilityReviews;
-	UE_LOG(LogBertaDevKitEditor, Log, TEXT("[BlueprintAudit] Complete: targets=%d consumers=%d unused variables=%d unused functions=%d private candidates=%d protected candidates=%d local variable candidates=%d const candidates=%d pure advisories=%d unused function inputs=%d maintainability reviews=%d skipped=%d."), Targets.Num(), Consumers.Num(), UnusedVariables, UnusedFunctions, PrivateCandidates, ProtectedCandidates, LocalCandidates, ConstCandidates, PureCandidates, UnusedInputs, MaintainabilityReviews, Skipped);
+	UE_LOG(LogBertaDevKitEditor, Log, TEXT("[BlueprintAudit] %s: targets=%d of %d consumers=%d unused variables=%d unused functions=%d private candidates=%d protected candidates=%d local variable candidates=%d const candidates=%d pure advisories=%d unused function inputs=%d maintainability reviews=%d skipped=%d."), bCanceled ? TEXT("Canceled") : TEXT("Complete"), ProcessedTargets, Targets.Num(), Consumers.Num(), UnusedVariables, UnusedFunctions, PrivateCandidates, ProtectedCandidates, LocalCandidates, ConstCandidates, PureCandidates, UnusedInputs, MaintainabilityReviews, Skipped);
+	if (bCanceled)
+	{
+		const FText CanceledText = FText::Format(
+			NSLOCTEXT("BertaDevKit", "BlueprintAuditCanceled", "Blueprint Audit canceled: {0} of {1} target(s) audited, {2} finding(s)."),
+			FText::AsNumber(ProcessedTargets),
+			FText::AsNumber(Targets.Num()),
+			FText::AsNumber(Findings));
+		MessageLog.Warning(CanceledText);
+		MessageLog.Flush();
+		Notify(CanceledText, SNotificationItem::CS_None);
+		return;
+	}
 	MessageLog.Flush();
 	Notify(FText::Format(NSLOCTEXT("BertaDevKit", "BlueprintAuditComplete", "Blueprint Audit: {0} target(s), {1} finding(s). See Message Log / Output Log."), FText::AsNumber(Targets.Num()), FText::AsNumber(Findings)), SNotificationItem::CS_Success);
 }
