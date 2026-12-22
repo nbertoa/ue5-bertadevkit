@@ -1,26 +1,20 @@
 #include "BlueprintUsages/BertaBlueprintUsageFinder.h"
 
 #include "CoreMinimal.h"
-#include "Log/BertaDevKitEditorLog.h"
-#include "AssetRegistry/AssetRegistryModule.h"
+#include "AssetRegistry/AssetData.h"
+#include "BlueprintConsumers/BertaBlueprintConsumers.h"
 #include "EdGraph/EdGraph.h"
 #include "EdGraph/EdGraphNode.h"
 #include "EdGraph/EdGraphPin.h"
 #include "Engine/Blueprint.h"
-#include "Engine/Level.h"
-#include "Engine/LevelScriptBlueprint.h"
-#include "Engine/World.h"
 #include "Logging/MessageLog.h"
 #include "Misc/PackageName.h"
 #include "Misc/UObjectToken.h"
-#include "Modules/ModuleManager.h"
 #include "UObject/UObjectGlobals.h"
 
 namespace
 {
 	const FName LogName(TEXT("BertaDevKitBlueprintUsages"));
-	constexpr int32 MaxBlueprintAssetsPerSearch = 256;
-	constexpr int32 MaxWorldAssetsPerSearch = 16;
 
 	bool Matches(const UEdGraphNode& Node, const TSet<FString>& Paths)
 	{
@@ -54,15 +48,7 @@ void FBertaBlueprintUsageFinder::FindUsages(const FAssetData& TargetAsset)
 {
 	FMessageLog Log(LogName);
 	Log.NewPage(FText::FromString(TEXT("Find Blueprint Usages")));
-	Log.Info(FText::FromString(TEXT("Scope: /Game Blueprint graph nodes and Level Script graph nodes only. This does not search C++, non-graph properties, dynamic lookups or all indirect/soft references.")));
-
-	IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
-	if (Registry.IsLoadingAssets())
-	{
-		Log.Error(FText::FromString(TEXT("The Asset Registry is still gathering assets. Search did not run.")));
-		Log.Notify(FText::FromString(TEXT("Blueprint usage search could not run.")));
-		return;
-	}
+	Log.Info(FText::FromString(TEXT("Scope: Blueprint graph nodes and Level Script graph nodes in assets that reference the target. This does not search C++, non-graph properties, dynamic lookups or paths typed as plain text.")));
 
 	TSet<FString> TargetPaths;
 	TargetPaths.Add(TargetAsset.GetObjectPathString());
@@ -78,34 +64,25 @@ void FBertaBlueprintUsageFinder::FindUsages(const FAssetData& TargetAsset)
 		}
 	}
 
-	FARFilter BlueprintFilter;
-	BlueprintFilter.bRecursivePaths = true;
-	BlueprintFilter.bRecursiveClasses = true;
-	BlueprintFilter.PackagePaths.Add(TEXT("/Game"));
-	BlueprintFilter.ClassPaths.Add(UBlueprint::StaticClass()->GetClassPathName());
-	TArray<FAssetData> BlueprintAssets;
-	Registry.GetAssets(BlueprintFilter, BlueprintAssets);
-
-	FARFilter WorldFilter;
-	WorldFilter.bRecursivePaths = true;
-	WorldFilter.PackagePaths.Add(TEXT("/Game"));
-	WorldFilter.ClassPaths.Add(UWorld::StaticClass()->GetClassPathName());
-	TArray<FAssetData> WorldAssets;
-	Registry.GetAssets(WorldFilter, WorldAssets);
-
-	// Asset Registry enumeration order is not stable. A capped search must visit
-	// the same set of assets in the same order each time.
-	const auto SortByPackageName = [](const FAssetData& A, const FAssetData& B)
+	BertaBlueprintConsumers::FConsumers Consumers;
+	switch (BertaBlueprintConsumers::Load(
+		{ TargetAsset.PackageName },
+		BertaBlueprintConsumers::EReach::Direct,
+		NSLOCTEXT("BertaDevKit", "BlueprintUsagesLoading", "Find Blueprint Usages: loading assets that reference the target..."),
+		Consumers))
 	{
-		return A.PackageName.LexicalLess(B.PackageName);
-	};
-	BlueprintAssets.Sort(SortByPackageName);
-	WorldAssets.Sort(SortByPackageName);
+	case BertaBlueprintConsumers::ELoadResult::RegistryNotReady:
+		Log.Error(FText::FromString(TEXT("The Asset Registry is still gathering assets. Search did not run.")));
+		Log.Notify(FText::FromString(TEXT("Blueprint usage search could not run.")));
+		return;
+	case BertaBlueprintConsumers::ELoadResult::Canceled:
+		Log.Warning(FText::FromString(TEXT("Search canceled. No results were collected.")));
+		Log.Notify(FText::FromString(TEXT("Blueprint usage search canceled.")));
+		return;
+	case BertaBlueprintConsumers::ELoadResult::Completed:
+		break;
+	}
 
-	const int32 BlueprintLimit = FMath::Min(BlueprintAssets.Num(), MaxBlueprintAssetsPerSearch);
-	const int32 WorldLimit = FMath::Min(WorldAssets.Num(), MaxWorldAssetsPerSearch);
-	const int32 SkippedByLimit = BlueprintAssets.Num() - BlueprintLimit + WorldAssets.Num() - WorldLimit;
-	int32 LoadFailures = 0;
 	int32 ConsumersInspected = 0;
 	int32 MatchingNodes = 0;
 
@@ -141,43 +118,23 @@ void FBertaBlueprintUsageFinder::FindUsages(const FAssetData& TargetAsset)
 		}
 	};
 
-	for (int32 Index = 0; Index < BlueprintLimit; ++Index)
+	for (UBlueprint* Blueprint : Consumers.Blueprints)
 	{
-		if (UBlueprint* Blueprint = Cast<UBlueprint>(BlueprintAssets[Index].GetAsset()))
-		{
-			InspectBlueprint(Blueprint);
-		}
-		else
-		{
-			++LoadFailures;
-		}
-	}
-
-	for (int32 Index = 0; Index < WorldLimit; ++Index)
-	{
-		UWorld* World = Cast<UWorld>(WorldAssets[Index].GetAsset());
-		if (!World || !World->PersistentLevel)
-		{
-			++LoadFailures;
-			continue;
-		}
-		// Passing true avoids creating a Level Script Blueprint during a read-only search.
-		InspectBlueprint(World->PersistentLevel->GetLevelScriptBlueprint(true));
+		InspectBlueprint(Blueprint);
 	}
 
 	Log.Info(FText::FromString(FString::Printf(
-		TEXT("Target %s: inspected %d Blueprint graph consumers, matched %d nodes. Candidates: %d Blueprints, %d maps; limits: %d Blueprints, %d maps."),
-		*TargetAsset.GetObjectPathString(), ConsumersInspected, MatchingNodes,
-		BlueprintAssets.Num(), WorldAssets.Num(), MaxBlueprintAssetsPerSearch, MaxWorldAssetsPerSearch)));
+		TEXT("Target %s: inspected %d Blueprint graph consumers, matched %d nodes. Referencing assets: %d Blueprints, %d maps."),
+		*TargetAsset.GetObjectPathString(), ConsumersInspected, MatchingNodes, Consumers.BlueprintAssets, Consumers.MapAssets)));
 
-	if (SkippedByLimit > 0 || LoadFailures > 0)
+	if (Consumers.LoadFailures > 0)
 	{
 		Log.Warning(FText::FromString(FString::Printf(
-			TEXT("PARTIAL SEARCH: skipped %d candidate assets due to scan limits; failed to load %d. A zero-match result does not mean the asset is unused."),
-			SkippedByLimit, LoadFailures)));
+			TEXT("PARTIAL SEARCH: failed to load %d assets. A zero-match result does not mean the asset is unused."),
+			Consumers.LoadFailures)));
 		Log.Notify(FText::FromString(TEXT("Blueprint usage search incomplete; see Message Log.")));
 		return;
 	}
-	Log.Info(FText::FromString(TEXT("All eligible /Game candidates were inspected. Results are limited to supported graph references, not all possible asset usages.")));
+	Log.Info(FText::FromString(TEXT("Every referencing Blueprint and map was inspected. Results are limited to supported graph references, not all possible asset usages.")));
 	Log.Notify(FText::FromString(TEXT("Blueprint graph reference search finished.")));
 }
