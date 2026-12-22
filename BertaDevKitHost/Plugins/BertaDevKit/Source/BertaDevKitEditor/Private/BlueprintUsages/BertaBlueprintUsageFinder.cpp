@@ -44,7 +44,7 @@ namespace
 	}
 }
 
-void FBertaBlueprintUsageFinder::FindUsages(const FAssetData& TargetAsset)
+int32 FBertaBlueprintUsageFinder::FindUsages(const FAssetData& TargetAsset)
 {
 	FMessageLog Log(LogName);
 	Log.NewPage(FText::FromString(TEXT("Find Blueprint Usages")));
@@ -74,11 +74,11 @@ void FBertaBlueprintUsageFinder::FindUsages(const FAssetData& TargetAsset)
 	case BertaBlueprintConsumers::ELoadResult::RegistryNotReady:
 		Log.Error(FText::FromString(TEXT("The Asset Registry is still gathering assets. Search did not run.")));
 		Log.Notify(FText::FromString(TEXT("Blueprint usage search could not run.")));
-		return;
+		return INDEX_NONE;
 	case BertaBlueprintConsumers::ELoadResult::Canceled:
 		Log.Warning(FText::FromString(TEXT("Search canceled. No results were collected.")));
 		Log.Notify(FText::FromString(TEXT("Blueprint usage search canceled.")));
-		return;
+		return INDEX_NONE;
 	case BertaBlueprintConsumers::ELoadResult::Completed:
 		break;
 	}
@@ -133,8 +133,9 @@ void FBertaBlueprintUsageFinder::FindUsages(const FAssetData& TargetAsset)
 			TEXT("PARTIAL SEARCH: failed to load %d assets. A zero-match result does not mean the asset is unused."),
 			Consumers.LoadFailures)));
 		Log.Notify(FText::FromString(TEXT("Blueprint usage search incomplete; see Message Log.")));
-		return;
+		return MatchingNodes;
 	}
 	Log.Info(FText::FromString(TEXT("Every referencing Blueprint and map was inspected. Results are limited to supported graph references, not all possible asset usages.")));
 	Log.Notify(FText::FromString(TEXT("Blueprint graph reference search finished.")));
+	return MatchingNodes;
 }

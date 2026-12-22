@@ -97,6 +97,14 @@ bool FBertaTestAssets::SaveAll()
 	return true;
 }
 
+void FBertaTestAssets::AddVariable(UBlueprint& Blueprint, const TCHAR* Name, const bool bInstanceEditable)
+{
+	FEdGraphPinType Type;
+	Type.PinCategory = UEdGraphSchema_K2::PC_Boolean;
+	FBlueprintEditorUtils::AddMemberVariable(&Blueprint, Name, Type);
+	FBlueprintEditorUtils::SetBlueprintOnlyEditableFlag(&Blueprint, Name, !bInstanceEditable);
+}
+
 void FBertaTestAssets::AddFunction(UBlueprint& Blueprint, const TCHAR* Name)
 {
 	UEdGraph* Graph = FBlueprintEditorUtils::CreateNewGraph(

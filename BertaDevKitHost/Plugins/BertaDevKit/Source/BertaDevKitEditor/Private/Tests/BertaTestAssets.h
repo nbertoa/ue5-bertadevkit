@@ -28,6 +28,9 @@ public:
 	/** Saves every created asset and makes its references available in the Asset Registry. */
 	bool SaveAll();
 
+	/** Adds a Boolean variable with the same flags as one added in the editor. */
+	static void AddVariable(UBlueprint& Blueprint, const TCHAR* Name, bool bInstanceEditable);
+
 	static void AddFunction(UBlueprint& Blueprint, const TCHAR* Name);
 
 	/** Adds a call to a function of another class. The Blueprint must not be compiled, because the target is not connected. */
