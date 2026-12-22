@@ -67,6 +67,15 @@ namespace
 		return (Variable.PropertyFlags & CPF_Edit) != 0 && (Variable.PropertyFlags & CPF_DisableEditOnInstance) == 0;
 	}
 
+	bool UsesOnlyBlueprintNodes(const UBlueprint& Blueprint)
+	{
+		// Other graph types, such as Control Rig, use variables through nodes that this audit cannot read.
+		return !Blueprint.UbergraphPages.ContainsByPredicate([](const UEdGraph* Graph)
+		{
+			return Graph && !Cast<UEdGraphSchema_K2>(Graph->GetSchema());
+		});
+	}
+
 	bool HasNonGraphVariableSemantics(const FBPVariableDescription& Variable)
 	{
 		const uint64 UnsafeFlags = CPF_Net | CPF_RepNotify | CPF_ExposeOnSpawn | CPF_Config | CPF_SaveGame | CPF_Interp;
@@ -335,11 +344,12 @@ FBertaBlueprintAuditSummary FBertaBlueprintAuditor::AuditBlueprints(const TArray
 		AddMetricsSummary(MessageLog, *Target, MetricsSummary);
 		TMap<FProperty*, FMemberUse> Variables;
 		TMap<UFunction*, FMemberUse> Functions;
+		const bool bCanAuditVariables = UsesOnlyBlueprintNodes(*Target);
 		for (const FBPVariableDescription& Variable : Target->NewVariables)
 		{
 			if (FProperty* Property = FindFProperty<FProperty>(Target->SkeletonGeneratedClass, Variable.VarName))
 			{
-				if (Property->GetOwner<UClass>() == Target->SkeletonGeneratedClass)
+				if (bCanAuditVariables && Property->GetOwner<UClass>() == Target->SkeletonGeneratedClass)
 				{
 					Variables.Add(Property);
 				}

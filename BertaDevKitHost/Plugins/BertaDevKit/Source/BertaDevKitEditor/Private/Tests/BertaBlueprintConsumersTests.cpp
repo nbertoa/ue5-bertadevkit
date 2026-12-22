@@ -6,11 +6,14 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "EdGraph/EdGraph.h"
+#include "EdGraph/EdGraphSchema.h"
 #include "Engine/Blueprint.h"
 #include "Engine/Level.h"
 #include "Engine/LevelScriptBlueprint.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "Kismet2/BlueprintEditorUtils.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBertaBlueprintConsumersTest, "BertaDevKit.BlueprintConsumers.References", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FBertaBlueprintConsumersTest::RunTest(const FString& Parameters)
@@ -79,6 +82,24 @@ bool FBertaBlueprintAuditUsesTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Audit completes"), Summary.bCompleted);
 	TestEqual(TEXT("Only the function without callers is unused"), Summary.UnusedFunctions, 1);
 	TestEqual(TEXT("A variable that instances can edit is not unused"), Summary.UnusedVariables, 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBertaBlueprintAuditOtherGraphsTest, "BertaDevKit.BlueprintAudit.SkipsVariablesOfOtherGraphTypes", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FBertaBlueprintAuditOtherGraphsTest::RunTest(const FString& Parameters)
+{
+	FBertaTestAssets Assets;
+	UBlueprint* Target = Assets.CreateBlueprint(TEXT("BP_Target"), AActor::StaticClass());
+	FBertaTestAssets::AddVariable(*Target, TEXT("NeverRead"), false);
+	if (!TestTrue(TEXT("Assets are saved"), Assets.SaveAll()))
+	{
+		return false;
+	}
+	TestEqual(TEXT("The variable is unused in a normal Blueprint"), FBertaBlueprintAuditor::AuditBlueprints({ Target }).UnusedVariables, 1);
+
+	// Stands in for a Control Rig graph, whose nodes are not Blueprint nodes.
+	Target->UbergraphPages.Add(FBlueprintEditorUtils::CreateNewGraph(Target, TEXT("OtherGraph"), UEdGraph::StaticClass(), UEdGraphSchema::StaticClass()));
+	TestEqual(TEXT("Uses in other graph types are unknown, so nothing is reported"), FBertaBlueprintAuditor::AuditBlueprints({ Target }).UnusedVariables, 0);
 	return true;
 }
 
