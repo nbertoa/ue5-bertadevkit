@@ -243,6 +243,11 @@ void FBertaBlueprintAuditor::Audit(const TArray<FAssetData>& Assets)
 		return;
 	}
 
+	AuditBlueprints(Targets);
+}
+
+FBertaBlueprintAuditSummary FBertaBlueprintAuditor::AuditBlueprints(const TArray<UBlueprint*>& Targets)
+{
 	TSet<FName> TargetPackages;
 	for (const UBlueprint* Target : Targets)
 	{
@@ -257,10 +262,10 @@ void FBertaBlueprintAuditor::Audit(const TArray<FAssetData>& Assets)
 	{
 	case BertaBlueprintConsumers::ELoadResult::RegistryNotReady:
 		Notify(NSLOCTEXT("BertaDevKit", "BlueprintAuditRegistryNotReady", "Blueprint Audit: the Asset Registry is still scanning. Try again when it finishes."), SNotificationItem::CS_None);
-		return;
+		return {};
 	case BertaBlueprintConsumers::ELoadResult::Canceled:
 		NotifyCanceledBeforeAudit();
-		return;
+		return {};
 	case BertaBlueprintConsumers::ELoadResult::Completed:
 		break;
 	}
@@ -509,8 +514,9 @@ void FBertaBlueprintAuditor::Audit(const TArray<FAssetData>& Assets)
 		MessageLog.Warning(CanceledText);
 		MessageLog.Flush();
 		Notify(CanceledText, SNotificationItem::CS_None);
-		return;
+		return {};
 	}
 	MessageLog.Flush();
 	Notify(FText::Format(NSLOCTEXT("BertaDevKit", "BlueprintAuditComplete", "Blueprint Audit: {0} target(s), {1} finding(s). See Message Log / Output Log."), FText::AsNumber(Targets.Num()), FText::AsNumber(Findings)), SNotificationItem::CS_Success);
+	return { true, UnusedVariables, UnusedFunctions };
 }
