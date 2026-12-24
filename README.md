@@ -46,7 +46,7 @@ It also supplies a reusable native Gameplay Tags vocabulary under `Berta.*` and 
 
 ### BertaComboGraphExt
 
-An optional Runtime/Editor extension for projects already using Combo Graph `1.6.3+5.8`. It adds deterministic contract validation, bounded per-execution tracing and snapshots, EffectContext compatibility inspection, an opt-in multi-target UE Targeting System task, and conservative `Triggered` pre-input buffering. It is disabled by default and depends on a legitimate local Combo Graph installation that is never committed.
+An optional Runtime/Editor extension for projects already using Combo Graph `1.7.0`. It adds deterministic contract validation, bounded per-execution tracing and snapshots, EffectContext compatibility inspection, an opt-in multi-target UE Targeting System task, and conservative `Triggered` pre-input buffering. It is disabled by default and depends on a legitimate local Combo Graph installation that is never committed.
 
 ### BertaUltimateGameplayCameraExt
 
@@ -66,7 +66,7 @@ The seven base plugins are independent siblings. BertaGASCompanionExt, BertaComb
 - Windows 10 version 1903 or later and Win64 for BertaDesktopCapture
 - Win64 and a Windows COM-port device/driver for BertaSerial
 - A licensed local GAS Companion installation for BertaGASCompanionExt
-- A licensed local Combo Graph `1.6.3+5.8` installation for BertaComboGraphExt
+- A licensed local Combo Graph `1.7.0` installation for BertaComboGraphExt
 - A licensed local Ultimate Gameplay Camera installation for BertaUltimateGameplayCameraExt
 - A legitimate local Black Eye Camera 2.0 installation for BertaBlackEyeCameraExt
 - Git LFS for the repository host
