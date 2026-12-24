@@ -78,4 +78,4 @@ For recording, callers may pair returned microphone metadata with a dedicated so
 
 ## Platform verification
 
-`BertaDevKitHostEditor Win64 Development` compilation was last verified with UE 5.8.2; UE 5.9 verification is pending. Runtime values and device behavior require manual testing. The implementation uses UE Runtime abstractions and has no platform allowlist, but runtime behavior outside Win64 has not been verified and is not claimed.
+`BertaDevKitHostEditor Win64 Development` compilation was last verified with UE 5.9.0 on 2026-12-22, and the plugin's Automation Tests pass. Runtime values and device behavior require manual testing. The implementation uses UE Runtime abstractions and has no platform allowlist, but runtime behavior outside Win64 has not been verified and is not claimed.
